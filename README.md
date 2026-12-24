@@ -153,6 +153,8 @@ python -m pytest                  # needs Node, Edge or Chrome for the JavaScrip
 
 ## Data credit and licences
 
+Code: [MIT](LICENSE). This does not cover the data, the files in `docs/data/` or the fonts, which keep their own licences below.
+
 Data: [Electric Vehicle Usage Data Set](https://github.com/TUMFTM/electric-vehicle-uds-dataset), Institute of Automotive Technology, Technical University of Munich, licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
 > Schreiber, M., Köning, L. L., Balke, G., Abo Gamra, K., Kayl, J., Dietermann, B., Urban, R., Grosu, C., Lienkamp, M.: *Lab-to-field gap in battery aging studies: Mismatch of operating conditions between laboratory environments and real-world automotive applications.* eTransportation 27 (2026), 100518. https://doi.org/10.1016/j.etran.2025.100518
