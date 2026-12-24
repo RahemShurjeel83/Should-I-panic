@@ -54,7 +54,7 @@ button.primary:hover { background: #083866; }
 .unit { font: 700 1.5rem/1.1 var(--din); margin: 0 0 4px; }
 #range { font-size: 1.125rem; line-height: 1.35; margin: 0 0 14px; min-height: 2.7em; }
 .trip > .road { grid-row: 2; height: 350px; margin-top: 12px; }
-.sign { display: inline-block; font: 700 2rem/1 var(--din); padding: 12px 18px; margin: 0; border: 3px solid; border-radius: 6px; }
+.sign { display: inline-block; white-space: nowrap; font: 700 1.75rem/1 var(--din); padding: 12px 18px; margin: 0; border: 3px solid; border-radius: 6px; }
 .go .sign { background: var(--blue); color: #fff; box-shadow: 0 0 0 3px var(--blue); }
 .charge .sign { background: var(--yellow); color: #000; border-color: #000; }
 .unknown .sign { background: #fff; color: var(--ink); }
@@ -90,8 +90,8 @@ svg text { font-family: "Source Sans 3", "Segoe UI", sans-serif; }
 .grid { stroke: var(--concrete-dark); }
 .ground { stroke: var(--ink); stroke-width: 1.5; }
 .left-over { fill: var(--concrete-dark); }
-.cone { fill: var(--cone); }
-.cone.faint { fill: var(--road); opacity: .2; }
+.cone { fill: var(--cone); stroke: var(--blue); }
+.cone.faint { fill: var(--road); stroke: none; opacity: .2; }
 .asphalt { fill: var(--road); }
 .edge { fill: none; stroke: #fff; stroke-width: 1.5; }
 .mild { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 5; }
@@ -188,5 +188,11 @@ ul { padding-left: 20px; margin: 0; max-width: 72ch; }
   .plot { height: 360px; }
   .compare .road { height: 260px; }
   .no-road { position: absolute; left: 16px; right: 16px; margin-top: -170px; padding: 14px 16px; font-size: 1.0625rem; }
+}
+@media (max-width: 420px) {
+  .trip > .result { gap: 12px; }
+  .arrival-number { font-size: 6rem; }
+  .sign { font-size: 1.25rem; }
+  .trip .control label { font-size: .875rem; }
 }
 @media (prefers-reduced-motion: no-preference) { button { transition: background-color .12s; } }

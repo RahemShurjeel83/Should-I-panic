@@ -52,7 +52,8 @@ function drawRoads(svg, roads, reserve) {
       ? [[x(0), y(road.start)], [x(zeroKm), y(0)], [x(road.km), y(0)]]
       : [[x(0), y(road.start)], [x(road.km), y(end)]];
     const path = (points) => points.map((p) => p.join(",")).join(" ");
-    const center = line(road.end, road.emptyAtKm);
+    // The road itself ends where the battery is empty.
+    const center = line(road.end, road.emptyAtKm).slice(0, 2);
     if (main) {
       // The battery that is still left, under the road
       add(svg, "polygon", { points: path([...center, [x(road.km), y(0)], [x(0), y(0)]]), class: "left-over" });
@@ -78,7 +79,9 @@ function drawRoads(svg, roads, reserve) {
 
   if (reserve !== null) {
     add(svg, "line", { x1: left, x2: x(longest), y1: y(reserve), y2: y(reserve), class: "reserve" });
-    add(svg, "text", { x: left + 8, y: y(reserve) - 6, class: "scale strong halo" }, `Your reserve ${reserve}%`);
+    // The label goes above the line, or below it when the road is in the way.
+    const crowded = y(reserve) - y(roads[0].start) < half + 40 && y(0) - y(reserve) >= 15;
+    add(svg, "text", { x: left + 8, y: y(reserve) + (crowded ? 13 : -6), class: "scale strong halo" }, `Your reserve ${reserve}%`);
   }
 
   // Labels at the arrival end. Push them apart if they would overlap.
