@@ -39,6 +39,26 @@ A trip runs from the first to the last moment of movement (above 1 km/h). More t
 
 [src/check_rules.py](src/check_rules.py) tests these rules, for example with shorter and longer stops.
 
+## How much of the cold is heating?
+
+Cold trips use more battery. The cars also recorded their **extra power**: heating, air conditioning and other systems, everything except the motor. [src/heating.py](src/heating.py) takes that energy out of each trip and looks at what is left of the cold effect.
+
+| Outside temperature | Extra power | Trips |
+|---|--:|--:|
+| Below 0 °C | 2.7 kW | 66 |
+| 0 to 5 °C | 2.1 kW | 138 |
+| 5 to 10 °C | 1.4 kW | 150 |
+| 10 to 15 °C | 0.8 kW | 133 |
+| 15 to 20 °C | 0.7 kW | 105 |
+| 20 to 25 °C | 0.9 kW | 51 |
+| Above 25 °C | 1.3 kW | 38 |
+
+- **About 41% of the cold effect is extra power.** It falls from 0.55 to 0.33 points per 100 km for every degree below 20 °C. Redrawing the seven cars gives 34% to 74%, and single cars with 40 or more trips differ from 31% to 95%.
+- **Can the signal be trusted?** If its unit is right, one point of extra power should cost about one point of battery. It costs 0.9 over all cars, and 0.9 to 1.2 in single cars.
+- **It probably explains a weakness.** Heating runs by the hour, but the model counts cold by the km. On cold trips up to 15 km the cars used 3.7 points per 100 km more than predicted. Counting cold by the hour as well brings that to 0.9. The average error only falls from 1.30 to 1.25. This is an extra analysis made after the test, so the main model does not use it.
+
+The signal does not say which system used the power; in cold weather heating is the likely one. I have not found out what causes the rest of the cold effect. 681 of the 684 trips have it for at least 80% of the time.
+
 ## From prediction to decision
 
 The page also answers a business question: **how much should a fleet charge before each trip?** Charge too little and a car runs short. Charge too much and someone waits longer than needed. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
@@ -121,7 +141,7 @@ The model did no worse on unusual trips, but 14 trips by 3 cars are thin evidenc
 - Only 69 trips are longer than 100 km, the ones where the question matters most.
 - Only 34 of 684 trips ended below 15% battery, so the "Charge first" advice is hardly tested where it counts.
 - Battery % is the car's internal value. The dashboard can differ by several points.
-- Hills, wind, rain, passengers, tyres and heating are not in the data.
+- Hills, wind, rain, passengers and tyres are not in the data. Heating is, as part of the extra power, but nobody knows it before a trip, so the prediction does not use it.
 - About 87 seconds of signal are often missing. Short gaps are filled in, which adds a small distance error (0.75% in the median test).
 
 ## Run it
@@ -148,6 +168,7 @@ python src/evaluate.py            # all tests on hidden cars -> results/results.
 python src/export_app.py          # model and trips for the website -> docs/data/
 python src/check_limits.py        # limits of the main result
 python src/decide.py              # safety margins for a fleet -> results/fleet.csv, docs/data/fleet.json
+python src/heating.py             # how much of the cold is heating -> docs/data/heating.json
 python -m pytest                  # needs Node, Edge or Chrome for the JavaScript test
 ```
 
@@ -157,6 +178,7 @@ python -m pytest                  # needs Node, Edge or Chrome for the JavaScrip
 | [src/model.py](src/model.py) | The models and the likely range |
 | [src/evaluate.py](src/evaluate.py) | Hiding one car at a time |
 | [src/decide.py](src/decide.py) | The best safety margin for a fleet |
+| [src/heating.py](src/heating.py) | How much of the cold effect is heating |
 | [docs/](docs/) | The website |
 
 ## Data credit and licences

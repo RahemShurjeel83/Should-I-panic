@@ -17,7 +17,7 @@ const CONTROLS = {
 };
 const $ = (id) => document.getElementById(id);
 
-let model, trips, game, results, fleet, scene, carNames;
+let model, trips, game, results, fleet, heating, scene, carNames;
 let trip = { km: 120, temp_c: -1, start_soc: 80, avg_kmh: 85 };
 let reserve = 10;
 
@@ -218,6 +218,13 @@ function showTip(event) {
   $("tip").style.top = near.y + "px";
 }
 
+// Writes numbers into the text: <span data-fill="name"> gets values.name.
+function fillIn(values) {
+  for (const [name, value] of Object.entries(values)) {
+    for (const node of document.querySelectorAll(`[data-fill="${name}"]`)) node.textContent = value;
+  }
+}
+
 function showTests() {
   const e = results.errors, one = (n) => n.toFixed(1), pct = (n) => Math.round(n * 100) + "%";
   const final = results.ranges.final, similar = results.similar_trips;
@@ -229,7 +236,7 @@ function showTests() {
     many_error: one(similar["5 or more"].error_per_100km), trips: trips.length,
     share: Math.round(Object.values(results.trips_per_car).sort((a, b) => b - a).slice(0, 2).reduce((a, b) => a + b) / results.trips * 100),
   };
-  for (const node of document.querySelectorAll("[data-fill]")) node.textContent = fill[node.dataset.fill];
+  fillIn(fill);
   const versions = [["Linear model, real speed", "linear"], ["Linear, speed 10% too low", "linear, speed -10%"], ["Linear, speed 10% too high", "linear, speed +10%"],
     ["Linear, speed 20% too low", "linear, speed -20%"], ["Linear, speed 20% too high", "linear, speed +20%"], ["Linear, no speed", "linear, no speed"],
     ["Rule: same use per km", "same usage per km"], ["Rule: the car's last 5 trips", "recent usage"], ["Tree-based model", "forest"]];
@@ -241,6 +248,25 @@ function showTests() {
   $("cars").innerHTML = `<thead><tr><th scope="col">Hidden car</th><th scope="col">Trips</th><th scope="col">Error</th><th scope="col">Over 100 km</th><th scope="col">Inside range</th></tr></thead><tbody>` +
     Object.entries(carNames).map(([id, n]) => `<tr><th scope="row">Car ${n}</th><td>${results.trips_per_car[id]}</td><td>${e.linear.per_car[id].toFixed(1)}</td>` +
       `<td>${results.errors_long.linear.per_car[id]?.toFixed(1) ?? "no trips"}</td><td>${pct(final.per_car[id])}</td></tr>`).join("") + "</tbody>";
+}
+
+// ---------- How much of the cold is heating? ----------
+
+function showHeating() {
+  const pct = (n) => Math.round(n * 100), perCar = Object.values(heating.share_per_car);
+  const bars = (rows, digits) => {
+    const widest = Math.max(...rows.map(([, value]) => value));
+    return rows.map(([name, value, ours]) =>
+      `<span>${name}</span><i class="${ours ? "ours" : ""}" style="width:${value / widest * 100}%"></i><b>${value.toFixed(digits)}</b>`).join("");
+  };
+  $("heating-bands").innerHTML = bars(heating.bands.map((b) => [b.name, b.kw, true]), 1);
+  $("heating-split").innerHTML = bars([["All battery use", heating.cold_all], ["Without the extra power", heating.cold_rest, true]], 2);
+  fillIn({
+    heat_share: pct(heating.share), heat_low: pct(heating.share_low), heat_high: pct(heating.share_high),
+    heat_car_low: pct(Math.min(...perCar)), heat_car_high: pct(Math.max(...perCar)),
+    heat_now: heating.now.short_cold.toFixed(1), heat_hours: heating.with_hours.short_cold.toFixed(1),
+    heat_error_now: heating.now.error.toFixed(2), heat_error_hours: heating.with_hours.error.toFixed(2),
+  });
 }
 
 // ---------- Charging for a fleet ----------
@@ -312,11 +338,12 @@ function playGame() {
 // ---------- Start ----------
 
 async function start() {
-  const [a, b, c] = await Promise.all(["model", "trips", "fleet"].map((name) =>
+  const [a, b, c, d] = await Promise.all(["model", "trips", "fleet", "heating"].map((name) =>
     fetch(`data/${name}.json`).then((r) => { if (!r.ok) throw new Error(name); return r.json(); })));
   ({ model, results, cars: carNames } = a);
   ({ trips, game } = b);
   fleet = c;
+  heating = d;
   scene = makeScene($("scene"));
   document.body.classList.remove("loading");
 
@@ -355,7 +382,7 @@ async function start() {
   $("proof").addEventListener("pointerdown", showTip);
   $("proof").addEventListener("pointerleave", () => { $("tip").hidden = true; $("proof").picked?.classList.remove("picked"); });
 
-  showTrip(); showProof(); showTests(); showFleet(); showGame();
+  showTrip(); showProof(); showTests(); showHeating(); showFleet(); showGame();
   $("changed").textContent = "Move a slider to see what it changes.";
   let lastWidth = innerWidth;
   addEventListener("resize", () => {

@@ -74,6 +74,18 @@ def test_short_gap_is_filled_in():
     assert d.gap_km == pytest.approx(60.5 * 87 / 3600)
 
 
+def test_extra_power_is_averaged_over_time():
+    # 10 minutes at 3000 W, then 20 minutes at 600 W: 1.4 kW on average. 25400 is an error value.
+    power = signal(56, np.arange(0, 1801), np.where(np.arange(0, 1801) < 600, 3000.0, 600.0))
+    power.iloc[900, power.columns.get_loc("value")] = 25400.0
+    d = run(pd.concat([drive(), power])).iloc[0]
+    assert d.extra_kw == pytest.approx(1.4, abs=0.01)
+    assert d.extra_known == pytest.approx(1, abs=0.01)
+    # A trip without this signal is still kept.
+    d = run(drive()).iloc[0]
+    assert d.result == "kept" and d.extra_known == 0
+
+
 @pytest.mark.parametrize("raw, reason", [
     (drive(start=pd.Timestamp("2087-03-07")), "1 impossible date"),
     (drive(minutes=9), "2 under 10 km"),

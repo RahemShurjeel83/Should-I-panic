@@ -65,11 +65,27 @@
     <h2 id="why-title">Why this number?</h2>
     <p id="why-text"></p>
     <p id="why-advice"></p>
-    <p class="small">The model is a simple sum, learned from the real trips. It shows patterns, not proof of cause: cold trips can also differ in ways nobody recorded, such as heating or wet roads.</p>
+    <p class="small">The model is a simple sum, learned from the real trips. It shows patterns, not proof of cause: cold trips can also differ in ways nobody recorded, such as wet roads or winter tyres.</p>
   </div>
   <div>
     <div class="bar" id="bar" aria-hidden="true"></div>
     <dl class="parts" id="parts"></dl>
+  </div>
+</section>
+
+<section class="block wrap" aria-labelledby="heating-title">
+  <div class="intro">
+    <h2 id="heating-title">How much of the cold is heating?</h2>
+    <p>The cars also recorded their extra power: heating, air conditioning and other systems, everything except the motor. We took that energy out of each trip and looked at what was left of the cold effect.</p>
+    <p class="small">The signal does not say which system used the power. In cold weather, heating is the likely one. We have not found out what causes the rest.</p>
+  </div>
+  <div>
+    <h3>Extra power by outside temperature, in kW</h3>
+    <div class="error-bars" id="heating-bands"></div>
+    <h3>Extra battery use per degree below 20&nbsp;°C, in points per 100 km</h3>
+    <div class="error-bars" id="heating-split"></div>
+    <p class="finding">About <span data-fill="heat_share"></span>% of the cold effect is extra power. With only seven cars this is uncertain: it could be <span data-fill="heat_low"></span>% to <span data-fill="heat_high"></span>%, and single cars differ from <span data-fill="heat_car_low"></span>% to <span data-fill="heat_car_high"></span>%.</p>
+    <p class="small">This probably explains a weakness too. Heating runs by the hour, but our model counts cold by the km. So on cold trips up to 15 km, the cars used <span data-fill="heat_now"></span> points per 100 km more than predicted. Counting cold by the hour as well brings that down to <span data-fill="heat_hours"></span>, but the average error only falls from <span data-fill="heat_error_now"></span> to <span data-fill="heat_error_hours"></span> points. We found this after the test, so the model on this page stays as it was.</p>
   </div>
 </section>
 
@@ -172,7 +188,7 @@
       <li>Two of the seven cars made <span data-fill="share"></span>% of the trips, and nearly all the warm ones.</li>
       <li>Battery % is the car's internal value. The dashboard can show a few points more or less.</li>
       <li>Slow trips use more than the model says. It learned that slower is cheaper, which is wrong in stop-and-go traffic.</li>
-      <li>Hills, wind, rain, passengers and heating are not in the data.</li>
+      <li>Hills, wind, rain and passengers are not in the data. Heating is, but nobody knows it before a trip, so the prediction does not use it.</li>
       <li>Speed is the average for the whole trip, stops included: distance divided by driving time in your navigation app.</li>
     </ul>
     <div>

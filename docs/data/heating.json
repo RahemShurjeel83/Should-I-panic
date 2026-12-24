@@ -1,0 +1,68 @@
+{
+ "trips": 681,
+ "bands": [
+  {
+   "name": "Below 0 °C",
+   "kw": 2.666642,
+   "trips": 66
+  },
+  {
+   "name": "0 to 5 °C",
+   "kw": 2.147528,
+   "trips": 138
+  },
+  {
+   "name": "5 to 10 °C",
+   "kw": 1.368629,
+   "trips": 150
+  },
+  {
+   "name": "10 to 15 °C",
+   "kw": 0.849885,
+   "trips": 133
+  },
+  {
+   "name": "15 to 20 °C",
+   "kw": 0.656549,
+   "trips": 105
+  },
+  {
+   "name": "20 to 25 °C",
+   "kw": 0.883274,
+   "trips": 51
+  },
+  {
+   "name": "Above 25 °C",
+   "kw": 1.336909,
+   "trips": 38
+  }
+ ],
+ "cold_all": 0.551036,
+ "cold_rest": 0.326488,
+ "share": 0.407501,
+ "share_low": 0.336285,
+ "share_high": 0.737515,
+ "share_per_car": {
+  "CUP1": 0.718682,
+  "CUP4": 0.705722,
+  "CUP5": 0.945177,
+  "ID1": 0.42176,
+  "ID2": 0.314434
+ },
+ "signal_check": 0.894968,
+ "signal_check_per_car": {
+  "CUP1": 1.045307,
+  "CUP4": 1.010077,
+  "CUP5": 1.104098,
+  "ID1": 1.165657,
+  "ID2": 0.882375
+ },
+ "now": {
+  "error": 1.30087,
+  "short_cold": 3.736922
+ },
+ "with_hours": {
+  "error": 1.250569,
+  "short_cold": 0.94413
+ }
+}

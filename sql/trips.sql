@@ -1,7 +1,8 @@
 -- Turn raw signals into one row per drive.
 -- Input:  a table or view called raw (vehicle_id, time, value_id, value).
 -- Output: a table called drives, with the reason a drive was removed (or 'kept').
--- Signal ids: 4 = speed (km/h), 900 = battery %, 15 = outside temperature (°C).
+-- Signal ids: 4 = speed (km/h), 900 = battery %, 15 = outside temperature (°C),
+--             56 = extra power (W): heating, air conditioning and other systems, not the motor.
 
 -- SETTINGS
 SET VARIABLE stop_seconds    = 300;   -- no movement for longer than this ends a drive
@@ -13,6 +14,8 @@ SET VARIABLE max_gap_share   = 0.10;  -- at most this share of the distance may 
 SET VARIABLE soc_seconds     = 30;    -- battery reading must be this close to start and end
 SET VARIABLE max_charge      = 1.0;   -- battery points gained while standing = charging
 SET VARIABLE min_km          = 10;    -- shorter drives are too small for the battery signal
+SET VARIABLE max_extra_w     = 20000; -- higher readings (always 25400) are sensor errors
+SET VARIABLE hold_seconds    = 10;    -- a power reading counts until the next one, at most this long
 SET VARIABLE first_day       = DATE '2020-01-01';
 SET VARIABLE last_day        = DATE '2025-01-01';
 
@@ -101,7 +104,22 @@ ASOF JOIN bounds b ON r.vehicle_id = b.vehicle_id AND r.time >= b.start_time
 WHERE r.time <= b.end_time
 GROUP BY ALL;
 
--- 7. Put it together and give every drive one result: the FIRST rule it breaks, or 'kept'.
+-- 7. Extra power: the average during the drive, and for how many seconds we know it.
+--    It never removes a drive. Only src/heating.py uses it.
+CREATE OR REPLACE TEMP TABLE extra AS
+WITH power AS (
+    SELECT vehicle_id, time::TIMESTAMP AS time, value AS watt,
+           least(getvariable('hold_seconds'), epoch(lead(time::TIMESTAMP) OVER (
+               PARTITION BY vehicle_id ORDER BY time) - time::TIMESTAMP)) AS seconds
+    FROM raw WHERE value_id = 56 AND value BETWEEN 0 AND getvariable('max_extra_w')
+)
+SELECT b.vehicle_id, b.drive_no, sum(p.watt * p.seconds) / sum(p.seconds) / 1000 AS extra_kw,
+       sum(p.seconds) AS extra_seconds
+FROM power p ASOF JOIN bounds b ON p.vehicle_id = b.vehicle_id AND p.time >= b.start_time
+WHERE p.time <= b.end_time
+GROUP BY ALL;
+
+-- 8. Put it together and give every drive one result: the FIRST rule it breaks, or 'kept'.
 CREATE OR REPLACE TABLE drives AS
 SELECT b.vehicle_id, b.drive_no, b.start_time, b.end_time,
        d.km, d.gap_km, d.longest_moving_gap, d.whole_speed,
@@ -109,6 +127,7 @@ SELECT b.vehicle_id, b.drive_no, b.start_time, b.end_time,
        d.km / nullif(epoch(b.end_time - b.start_time) / 3600, 0) AS avg_kmh,
        t.temp_c, s.start_soc, s.end_soc, s.start_soc - s.end_soc AS used,
        coalesce(c.charged, 0) AS charged,
+       e.extra_kw, coalesce(e.extra_seconds, 0) / nullif(epoch(b.end_time - b.start_time), 0) AS extra_known,
        CASE
            WHEN b.start_time < getvariable('first_day')
              OR b.end_time >= getvariable('last_day')                      THEN '1 impossible date'
@@ -126,4 +145,5 @@ LEFT JOIN distances d   USING (vehicle_id, drive_no)
 LEFT JOIN battery s     USING (vehicle_id, drive_no)
 LEFT JOIN charging c    USING (vehicle_id, drive_no)
 LEFT JOIN temperature t USING (vehicle_id, drive_no)
+LEFT JOIN extra e       USING (vehicle_id, drive_no)
 ORDER BY b.vehicle_id, b.start_time;

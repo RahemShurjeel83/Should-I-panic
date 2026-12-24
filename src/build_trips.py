@@ -35,11 +35,11 @@ def counts(drives):
 
 
 def load_raw():
-    """Open DuckDB with the three signals we need from the seven car files."""
+    """Open DuckDB with the four signals we need from the seven car files."""
     con = duckdb.connect()
     con.execute(f"""CREATE TEMP TABLE raw AS SELECT * FROM read_parquet(
         ['{DATA.as_posix()}/CUP*.parquet', '{DATA.as_posix()}/ID*.parquet'])
-        WHERE value_id IN (4, 15, 900)""")
+        WHERE value_id IN (4, 15, 56, 900)""")
     return con
 
 
