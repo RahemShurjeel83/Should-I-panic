@@ -1,0 +1,136 @@
+# Will I make it?
+
+**An electric car is about to leave. What battery level will it have on arrival, and should it charge first?**
+
+![The website: a road going down from 80% to 32% battery, with the likely range opening like a cone](screenshots/desktop.png)
+
+**Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. On trips over 100 km the error grows to about 6 points, and the likely range held the truth in 74.6% of trips, just missing the 75% goal set beforehand.
+
+> Seven cars, one battery type, Germany. **Not valid for every electric car.** The results show patterns in the data, not proof of cause. The cars are numbered on the website because the data is far too small to compare models or brands.
+
+## Method
+
+1. **Trips.** DuckDB SQL turns 825 MB of raw signals into drives. Distance is speed added up over time. Eight rules remove unusable drives: 2991 drives become 684 clean trips over 10 km (see [Cleaning](#cleaning)).
+2. **Model.** Battery % used per 100 km = base + cold + speed² + starting charge, fitted with linear regression.
+3. **Test.** One whole car is hidden, the model learns from the other six and predicts the hidden one. This repeats for all seven.
+4. **Likely range.** Its width comes from errors on cars the model had not seen, and grows with distance. "Charge first" appears when the low end is below the reserve.
+5. **Website.** The model is exported to JSON and runs in plain JavaScript. Tests check that Python and JavaScript agree.
+
+The success rules were set before any model was fitted.
+
+## Cleaning
+
+A trip runs from the first to the last moment of movement (above 1 km/h). More than 5 minutes without movement ends it. Each drive is counted under the first rule it breaks.
+
+| Rule | Why | Drives |
+|---|---|--:|
+| All drives found | | 2991 |
+| Impossible date | One drive is dated 2087 | −1 |
+| Under 10 km | Battery is read in steps of 0.4 points: too coarse | −1999 |
+| Older speed signal | One car first recorded a coarser signal that could get stuck | −50 |
+| Gap over 2 minutes while driving | Distance unknown | −88 |
+| Over 10% of the distance filled in | Distance too uncertain | −140 |
+| No battery reading within 30 s of start or end | Battery used unknown | −8 |
+| Charged during the trip | Battery used unknown | 0 |
+| No outside temperature | A model input; it is not guessed | −21 |
+| **Trips left** | | **684** |
+
+[src/check_rules.py](src/check_rules.py) tests these rules, for example with shorter and longer stops.
+
+## Errors
+
+Average error in battery points on the hidden car. Every car counts the same.
+
+| | All trips | Below 5 °C | Over 100 km |
+|---|--:|--:|--:|
+| **Linear model (used)** | **1.30** | **1.39** | **6.17** |
+| Random forest | 1.38 | 1.30 | 6.98 |
+| Same usage per km | 1.61 | 1.78 | 7.81 |
+| The car's last 5 trips | 1.70 | 1.84 | 7.60 |
+
+**When the planned speed is wrong.** Drivers don't know their average speed beforehand.
+
+| Speed given to the linear model | Error |
+|---|--:|
+| Correct | 1.30 |
+| 10% too low / too high | 1.26 / 1.39 |
+| 20% too low / too high | 1.27 / 1.53 |
+| No speed (separate model) | 1.40 |
+
+Too low being slightly *better* than correct is not a success: it shows that the model gives speed too much weight for some cars, mostly CUP2 and ID2.
+
+**Per car (linear model)**
+
+| Hidden car | Trips | Error | Over 100 km (trips) | Truth inside range |
+|---|--:|--:|--:|--:|
+| CUP1 | 86 | 0.89 | 4.8 (3) | 85% |
+| CUP2 | 16 | 1.25 | 3.9 (3) | 94% |
+| CUP3 | 8 | 2.06 | 10.3 (1) | 75% |
+| CUP4 | 46 | 0.74 | none | 89% |
+| CUP5 | 40 | 0.50 | none | 95% |
+| ID1 | 176 | 2.27 | 6.9 (29) | 74% |
+| ID2 | 312 | 1.39 | 5.0 (33) | 66% |
+
+Errors differ partly because some cars made longer trips. They say nothing about which car is better.
+
+**Success rules**
+
+| Rule | Outcome |
+|---|---|
+| Linear model beats the better baseline by 10%, in at least 5 of 7 cars | Passed: 19%, 6 of 7 cars |
+| Random forest replaces it only if it is better by the same margin | It is not better |
+| Likely range holds 75–90% of true values | **Failed narrowly: 74.6%** |
+
+The range grows in step with distance and holds 78% of trips over 100 km. This form was chosen after seeing the test results: growing with the square root of distance, it held only 38% of them. In 8.6% of all trips the car used more battery than the range allowed; the target was 10%.
+
+## Limits
+
+- Seven cars with the same 58 kWh battery, driven in Germany from 2021 to 2023.
+- Two cars made 71% of the trips and nearly all of the warm ones, so heat and car cannot be fully separated.
+- Only 69 trips are longer than 100 km, the ones where the question matters most.
+- Only 34 of 684 trips ended below 15% battery, so the "Charge first" advice is hardly tested where it counts.
+- Battery % is the car's internal value. The dashboard can differ by several points.
+- Hills, wind, rain, passengers, tyres and heating are not in the data.
+- About 87 seconds of signal are often missing. Short gaps are filled in, which adds a small distance error (0.75% in the median test).
+
+## Run it
+
+Look at the website (no data download needed):
+
+```
+python -m http.server 8000 --directory docs
+```
+
+Then open http://localhost:8000.
+
+Rebuild everything (Python 3.13, about 825 MB of data):
+
+```
+python -m venv .venv
+.venv\Scripts\activate            # Mac or Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+python src/download_data.py       # raw data into data/, ignored by git
+python src/build_trips.py         # trips and the table of removed drives
+python src/check_rules.py         # checks behind the trip rules
+python src/evaluate.py            # all tests on hidden cars -> results/results.json
+python src/export_app.py          # model and trips for the website -> docs/data/
+python -m pytest                  # needs Node, Edge or Chrome for the JavaScript test
+```
+
+| Where | What |
+|---|---|
+| [sql/trips.sql](sql/trips.sql) | Raw signals to trips |
+| [src/model.py](src/model.py) | The models and the likely range |
+| [src/evaluate.py](src/evaluate.py) | Hiding one car at a time |
+| [docs/](docs/) | The website |
+
+## Data credit and licences
+
+Data: [Electric Vehicle Usage Data Set](https://github.com/TUMFTM/electric-vehicle-uds-dataset), Institute of Automotive Technology, Technical University of Munich, licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+
+> Schreiber, M., Köning, L. L., Balke, G., Abo Gamra, K., Kayl, J., Dietermann, B., Urban, R., Grosu, C., Lienkamp, M.: *Lab-to-field gap in battery aging studies: Mismatch of operating conditions between laboratory environments and real-world automotive applications.* eTransportation 27 (2026), 100518. https://doi.org/10.1016/j.etran.2025.100518
+
+The trips in `docs/data/` are derived from this data (signals turned into trips, dates removed) and stay under the same licence: **non-commercial use only**. The authors have not reviewed or endorsed this project.
+
+Fonts: [D-DIN](docs/fonts/D-DIN-LICENSE.txt) and [Source Sans 3](docs/fonts/SourceSans3-LICENSE.md), both SIL Open Font License 1.1. This student project is not connected to any car maker.

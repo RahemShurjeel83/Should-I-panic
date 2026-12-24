@@ -1,0 +1,109 @@
+"""Test every model by hiding one car at a time. Writes results/results.json.
+
+Run after build_trips.py: python src/evaluate.py
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import model as m
+
+ROOT = Path(__file__).resolve().parent.parent
+COLD_C = 5
+LONG_KM = 100
+
+
+def load_trips():
+    drives = pd.read_csv(ROOT / "data" / "drives.csv", parse_dates=["start_time"])
+    return drives[drives.result == "kept"].reset_index(drop=True)
+
+
+def predict_hidden(trips):
+    """One column per model version; every row is predicted without its own car."""
+    out = pd.DataFrame(index=trips.index)
+    for car in trips.vehicle_id.unique():
+        hidden = trips.vehicle_id == car
+        train, test = trips[~hidden], trips[hidden]
+
+        out.loc[hidden, "same usage per km"] = m.average_rate(train) * test.km / 100
+        out.loc[hidden, "recent usage"] = m.predict_recent(train, test)
+        linear, forest = m.fit_linear(train), m.fit_forest(train)
+        out.loc[hidden, "linear"] = m.predict(linear, test)
+        out.loc[hidden, "forest"] = m.predict(forest, test)
+        out.loc[hidden, "linear, no speed"] = m.predict(m.fit_linear(train, False), test, False)
+        out.loc[hidden, "forest, no speed"] = m.predict(m.fit_forest(train, False), test, False)
+        for wrong in [-20, -10, 10, 20]:
+            plan = test.assign(avg_kmh=test.avg_kmh * (1 + wrong / 100))
+            out.loc[hidden, f"linear, speed {wrong:+d}%"] = m.predict(linear, plan)
+            out.loc[hidden, f"forest, speed {wrong:+d}%"] = m.predict(forest, plan)
+
+        # The range is set by errors inside the six training cars only.
+        for name, power in [("", 1.0), (" square root", 0.5)]:
+            low, high = m.range_width(train, power=power)
+            out.loc[hidden, "low" + name] = out.loc[hidden, "linear"] + low * test.km ** power
+            out.loc[hidden, "high" + name] = out.loc[hidden, "linear"] + high * test.km ** power
+    return out
+
+
+def score(trips, predicted, rows=slice(None)):
+    """Average size of the error in battery points: per car, mean of the cars, and all trips."""
+    error = (predicted - trips.used).abs()[rows]
+    per_car = error.groupby(trips.vehicle_id[rows]).mean()
+    return {"car_average": per_car.mean(), "all_trips": error.mean(), "per_car": per_car.to_dict()}
+
+
+def check_range(trips, low, high):
+    """How often is the truth inside the range, and how often is even more battery used?"""
+    inside = (trips.used >= low) & (trips.used <= high)
+    lengths = pd.cut(trips.km, [0, 25, 100, 400], labels=["10-25 km", "25-100 km", "over 100 km"])
+    return {
+        "all": inside.mean(),
+        "per_car": inside.groupby(trips.vehicle_id).mean().to_dict(),
+        "by_length": inside.groupby(lengths, observed=True).mean().to_dict(),
+        "cold": inside[trips.temp_c < COLD_C].mean(),
+        "used_more_than_range": (trips.used > high).mean(),
+    }
+
+
+def check_advice(trips, out, reserve=10):
+    """With a 10% reserve: how often would "Go" have been right?"""
+    go = trips.start_soc - out.high >= reserve
+    fine = trips.start_soc - trips.used >= reserve
+    return {"go": int(go.sum()), "go_but_ended_below_reserve": int((go & ~fine).sum()),
+            "charge_first": int((~go).sum()), "charge_first_but_was_fine": int((~go & fine).sum())}
+
+
+def main():
+    trips = load_trips()
+    out = predict_hidden(trips)
+    names = [c for c in out if not c.startswith(("low", "high"))]
+    cold, long = trips.temp_c < COLD_C, trips.km > LONG_KM
+    ranges = {"final": check_range(trips, out.low, out.high),
+              "square root": check_range(trips, out["low square root"], out["high square root"])}
+    for wrong in ["-20%", "-10%", "+10%", "+20%"]:
+        shift = out[f"linear, speed {wrong}"] - out.linear
+        ranges[f"speed {wrong}"] = check_range(trips, out.low + shift, out.high + shift)
+    results = {
+        "trips": len(trips), "n_cold": int(cold.sum()), "n_long": int(long.sum()),
+        "trips_per_car": trips.groupby("vehicle_id").size().to_dict(),
+        "errors": {n: score(trips, out[n]) for n in names},
+        "errors_cold": {n: score(trips, out[n], cold) for n in names},
+        "errors_long": {n: score(trips, out[n], long) for n in names},
+        "average_miss": {n: (out[n] - trips.used).mean() for n in names},  # + = predicts too much
+        "ranges": ranges,
+        "advice": check_advice(trips, out),
+    }
+    (ROOT / "results").mkdir(exist_ok=True)
+    (ROOT / "results" / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+    return trips, out, results
+
+
+if __name__ == "__main__":
+    trips, out, r = main()
+    for part in ["errors", "errors_cold", "errors_long"]:
+        table = pd.DataFrame({n: {"car avg": s["car_average"], "all": s["all_trips"], **s["per_car"]}
+                              for n, s in r[part].items()}).T
+        print(f"\n{part} (battery points)\n", table.round(2).to_string())
+    print("\nranges and advice:", json.dumps({"ranges": r["ranges"], "advice": r["advice"]}, indent=1))

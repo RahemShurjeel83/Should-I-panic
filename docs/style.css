@@ -1,0 +1,192 @@
+@font-face { font-family: "D-DIN"; src: url("fonts/D-DIN.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "D-DIN"; src: url("fonts/D-DIN-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("fonts/SourceSans3-Regular.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url("fonts/SourceSans3-Semibold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --concrete: #e3e7ea;
+  --concrete-dark: #cfd6db;
+  --line: #aab4bc;
+  --ink: #14181b;
+  --ink-soft: #47515a;
+  --blue: #0b4a8f;       /* motorway sign */
+  --yellow: #ffcc00;     /* town sign: only for "Charge first" */
+  --asphalt: #2a3036;
+  --cone: #9dbbdc;
+  --din: "D-DIN", "DIN Alternate", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+html { background: var(--concrete); color: var(--ink); font: 1.0625rem/1.5 "Source Sans 3", "Segoe UI", sans-serif; -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+main { max-width: 1240px; margin: 0 auto; padding: 0 32px 64px; }
+h1, h2, h3 { font-family: var(--din); line-height: 1.1; margin: 0; }
+h1 { font-size: 2.25rem; }
+h2 { font-size: 2rem; margin-bottom: 8px; }
+h3 { font-size: 1.25rem; margin: 32px 0 8px; }
+p { margin: 0 0 12px; max-width: 68ch; text-wrap: pretty; }
+b, th { font-weight: 600; }
+a { color: var(--blue); }
+section { padding: 56px 0; border-top: 2px solid var(--ink); }
+section.trip { border: 0; padding: 24px 0 40px; }
+.small { font-size: .9375rem; color: var(--ink-soft); }
+.finding { font-size: 1.1875rem; min-height: 3em; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: #fff; padding: 8px 12px; z-index: 2; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+button { font: 600 1rem/1 "Source Sans 3", "Segoe UI", sans-serif; color: var(--blue); background: none; border: 2px solid var(--blue); padding: 11px 14px; min-height: 44px; cursor: pointer; }
+button:hover, button.primary { background: var(--blue); color: #fff; }
+button.primary:hover { background: #083866; }
+
+/* Main screen */
+.trip { display: grid; grid-template-columns: 1fr auto; column-gap: 48px; }
+.trip > * { grid-column: 1 / -1; }
+.trip > header { grid-column: 1; }
+.trip header p { margin: 8px 0 0; font-size: 1.1875rem; max-width: 34em; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.examples span { width: 100%; }
+.trip > .result { grid-column: 2; display: flex; gap: 28px; align-items: center; }
+.result > div { width: 210px; }
+.arrival-number { font: 700 12rem/.8 var(--din); margin: 0; letter-spacing: -.03em; min-width: 1.8em; text-align: right; }
+.unknown .arrival-number, .unknown #range { display: none; }
+.unit { font: 700 1.5rem/1.1 var(--din); margin: 0 0 4px; }
+#range { font-size: 1.125rem; line-height: 1.35; margin: 0 0 14px; min-height: 2.7em; }
+.trip > .road { grid-row: 2; height: 350px; margin-top: 12px; }
+.sign { display: inline-block; font: 700 2rem/1 var(--din); padding: 12px 18px; margin: 0; border: 3px solid; border-radius: 6px; }
+.go .sign { background: var(--blue); color: #fff; box-shadow: 0 0 0 3px var(--blue); }
+.charge .sign { background: var(--yellow); color: #000; border-color: #000; }
+.unknown .sign { background: #fff; color: var(--ink); }
+.changed { font-size: 1.3125rem; font-weight: 600; margin: 8px 0 20px; min-height: 1.5em; max-width: none; }
+.notice { margin: 20px 0 0; padding: 10px 14px; border-left: 6px solid var(--ink); background: #fff; max-width: none; }
+.slider-note { margin: 4px 0 0; }
+/* Shown in the empty space where the road would be */
+.no-road { grid-row: 2; align-self: center; justify-self: center; max-width: 30em; padding: 24px 28px; border: 3px solid var(--ink); border-radius: 6px; background: #fff; font-size: 1.25rem; font-weight: 600; margin: 0; }
+
+/* Sliders. The thick part of the track is covered by the data. */
+.controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px 28px; }
+.controls.narrow { grid-template-columns: 1fr; }
+.control { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: end; }
+.control label { font-size: 1rem; }
+.control output { font: 700 1.5rem/1 var(--din); }
+input[type=range] { grid-column: 1 / -1; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; --from: 0%; --to: 100%; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--line) var(--from), var(--ink) var(--from) var(--to), var(--line) var(--to)); }
+input[type=range]::-moz-range-track { height: 8px; background: linear-gradient(90deg, var(--line) var(--from), var(--ink) var(--from) var(--to), var(--line) var(--to)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 32px; margin-top: -12px; background: var(--blue); border: 3px solid #fff; border-radius: 3px; box-shadow: 0 0 0 1px var(--blue); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 26px; background: var(--blue); border: 3px solid #fff; border-radius: 3px; box-shadow: 0 0 0 1px var(--blue); }
+input[type=range]:focus-visible { outline: none; }
+input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--ink); }
+input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px var(--ink); }
+input[type=range]:disabled { opacity: .5; cursor: default; }
+
+/* Road drawing */
+svg { display: block; width: 100%; }
+svg text { font-family: "Source Sans 3", "Segoe UI", sans-serif; }
+.scale { font-size: 14px; fill: var(--ink-soft); }
+.scale.strong { fill: var(--ink); font-weight: 600; }
+.arrival { font: 700 18px var(--din) !important; fill: var(--ink); }
+.halo { paint-order: stroke; stroke: var(--concrete); stroke-width: 4px; stroke-linejoin: round; }
+.grid { stroke: var(--concrete-dark); }
+.ground { stroke: var(--ink); stroke-width: 1.5; }
+.left-over { fill: var(--concrete-dark); }
+.cone { fill: var(--cone); }
+.cone.faint { fill: var(--road); opacity: .2; }
+.asphalt { fill: var(--road); }
+.edge { fill: none; stroke: #fff; stroke-width: 1.5; }
+.mild { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 5; }
+.lane { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 14 12; }
+.reserve { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 5; }
+.bracket { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.closed, .loading .result { visibility: hidden; }
+
+/* Compare */
+.compare { display: grid; grid-template-columns: 340px 1fr; gap: 48px; margin-top: 24px; }
+.compare .road { height: 400px; }
+.pinned { margin: 0 0 12px; }
+.compare button { margin-bottom: 28px; }
+.tag-a, .tag-b { color: #fff; background: var(--asphalt); padding: 2px 8px; }
+.tag-b { background: var(--blue); }
+
+/* Where the battery goes */
+.bar { display: flex; gap: 2px; height: 72px; margin: 20px 0; background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 8px); outline: 2px solid var(--ink); }
+.bar .left, i.left { background: #fff; }
+.bar .distance, i.distance { background: var(--asphalt); }
+.bar .cold, i.cold { background: #5b9bd5; }
+.bar .speed, i.speed { background: var(--blue); }
+.parts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 0 0 24px; }
+.parts dt { font-weight: 600; }
+.parts dd { margin: 0; color: var(--ink-soft); }
+.parts dd b { display: block; font: 700 1.75rem/1.2 var(--din); color: var(--ink); }
+.parts i { display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 1px solid var(--ink); }
+
+/* Beat the model */
+.game { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 24px; }
+.game-trip { font: 700 1.5rem/1.35 var(--din); margin-bottom: 20px; min-height: 2.7em; }
+.game output { font: 700 1.5rem/1 var(--din); }
+.game button { margin-top: 12px; }
+.game-scale { height: 132px; margin-bottom: 16px; }
+.mark { stroke: var(--ink); stroke-width: 2; fill: var(--concrete); }
+.mark.machine { stroke: var(--blue); fill: var(--blue); }
+.mark.truth { fill: var(--ink); }
+
+/* Real trips */
+.plot-frame { position: relative; margin: 16px 0; }
+.plot { height: 440px; }
+.dot { fill: var(--ink-soft); fill-opacity: .45; }
+.dot.like { fill: var(--blue); fill-opacity: 1; stroke: var(--concrete); }
+.dot.picked { fill: var(--ink); fill-opacity: 1; stroke: #fff; stroke-width: 2; }
+.you-here { stroke: var(--ink); stroke-width: 3; }
+.you-here-back { stroke: #fff; stroke-width: 7; }
+.blue { color: var(--blue); }
+.tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); width: 220px; background: var(--ink); color: #fff; font-size: .9375rem; line-height: 1.35; padding: 8px 10px; pointer-events: none; }
+
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 7px 0 7px 20px; border-bottom: 1px solid var(--line); font-weight: 400; }
+th:first-child { text-align: left; padding-left: 0; }
+thead th { font-weight: 600; vertical-align: bottom; border-color: var(--ink); }
+.scroll { overflow-x: auto; }
+summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 10px 0; }
+.tested { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 16px; }
+.tested.text { grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.tested table { width: 100%; }
+ul { padding-left: 20px; margin: 0; max-width: 72ch; }
+
+@media (max-width: 1000px) {
+  .controls { grid-template-columns: repeat(2, 1fr); }
+  .compare, .game, .tested, .tested.text { grid-template-columns: 1fr; gap: 24px; }
+  .tested.text { gap: 0; }
+  .settings { order: 2; }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .trip > .result { gap: 20px; }
+  .arrival-number { font-size: 8rem; }
+  .trip > .controls { grid-template-columns: repeat(3, 1fr); gap: 4px 28px; }
+}
+@media (max-width: 760px) {
+  main { padding: 0 16px 40px; }
+  section { padding: 40px 0; }
+  section.trip { padding: 16px 0 32px; }
+  h1 { font-size: 1.875rem; }
+  h2 { font-size: 1.625rem; }
+  .trip { display: block; }
+  .trip header p { font-size: 1.0625rem; }
+  .examples { gap: 6px; margin-top: 12px; }
+  .examples button { flex: 1; padding: 8px 6px; font-size: .9375rem; }
+  .trip > .result { gap: 14px; margin-top: 20px; }
+  .result > div { width: auto; }
+  .arrival-number { font-size: 6.75rem; }
+  .unit { font-size: 1.125rem; }
+  #range { font-size: 1rem; line-height: 1.3; margin-bottom: 12px; min-height: 2.6em; }
+  .sign { font-size: 1.375rem; padding: 8px 11px; }
+  .trip > .road { height: 210px; }
+  .changed { font-size: 1.0625rem; min-height: 3em; margin: 4px 0 8px; }
+  .controls { gap: 2px 20px; }
+  .control label { font-size: .9375rem; line-height: 1.25; }
+  .controls:not(.narrow) output { font-size: 1.125rem; }
+  .parts { grid-template-columns: 1fr 1fr; }
+  .plot { height: 360px; }
+  .compare .road { height: 260px; }
+  .no-road { position: absolute; left: 16px; right: 16px; margin-top: -170px; padding: 14px 16px; font-size: 1.0625rem; }
+}
+@media (prefers-reduced-motion: no-preference) { button { transition: background-color .12s; } }
