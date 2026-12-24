@@ -72,11 +72,41 @@ function roundParts(parts, total) {
   return out;
 }
 
-// When there is no answer: the real trip closest to the one asked for.
-// Each difference is divided by the same tolerance that similarTrips uses.
-function closestTrip(trips, trip) {
-  const distance = (t) => ((t.temp_c - trip.temp_c) / 5) ** 2 + ((t.avg_kmh - trip.avg_kmh) / 15) ** 2 +
-    (Math.log(t.km / trip.km) / Math.log(1.5)) ** 2;
-  const best = trips.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
-  return { ...trip, km: Math.round(best.km), temp_c: Math.round(best.temp_c), avg_kmh: Math.round(best.avg_kmh) };
+// A slider may only go where there are real trips like this one. Returns every value
+// of `key` that has an answer while the other settings stay as they are.
+function valuesWithAnswer(model, trips, trip, key) {
+  const [min, max] = model.limits[key].map(Math.round), values = [];
+  for (let v = min; v <= max; v++) if (!checkCoverage(model, trips, { ...trip, [key]: v }).problem) values.push(v);
+  return values;
+}
+// Where the slider ends up when the visitor asks for `wanted`: the closest value with an answer.
+function moveSlider(values, now, wanted) {
+  const closest = values.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a));
+  if (closest !== now || Math.abs(wanted - now) !== 1) return closest;
+  // One step with an arrow key into a gap in the data: jump to the other side, if there is one.
+  const ahead = values.filter((v) => (v - now) * (wanted - now) > 0);
+  return ahead.length ? ahead.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)) : now;
+}
+
+// ---------- Charging for a fleet: the same sums as best_plan in src/decide.py ----------
+// `counts` holds, for every safety margin (0%, 1%, ...), how many trips run short and
+// how many battery points are charged for nothing.
+
+const minutesPerPoint = (kwh, chargerKw) => kwh / 100 / chargerKw * 60;
+const lost = (count, minutesShort, perPoint) => count.short.map((n, i) => n * minutesShort + count.extra[i] * perPoint);
+const lowest = (list) => list.indexOf(Math.min(...list));
+
+function bestPlan(cars, minutesShort, perPoint) {
+  const all = Object.values(cars);
+  const total = {};
+  for (const key of ["short", "extra"]) total[key] = all[0].test[key].map((_, i) => all.reduce((sum, c) => sum + c.test[key][i], 0));
+  const curve = lost(total, minutesShort, perPoint);
+  // The fair test: choose the margin on six cars, then use it on the hidden seventh.
+  const picked = all.map((c) => lowest(lost(c.choose, minutesShort, perPoint)));
+  const perCar = all.map((c, i) => lost(c.test, minutesShort, perPoint)[picked[i]]);
+  return {
+    curve, margin: lowest(curve), perCar,
+    minutes: perCar.reduce((a, b) => a + b),
+    short: all.reduce((sum, c, i) => sum + c.test.short[picked[i]], 0),
+  };
 }

@@ -15,11 +15,13 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
 
+import decide as d
 import model as m
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 APP = json.loads((DOCS / "data" / "model.json").read_text(encoding="utf-8"))
 TRIPS = json.loads((DOCS / "data" / "trips.json").read_text(encoding="utf-8"))
+FLEET = json.loads((DOCS / "data" / "fleet.json").read_text(encoding="utf-8"))
 MODEL = APP["model"]
 BROWSERS = ["msedge", "google-chrome", "chromium", "chrome", "chromium-browser",
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -98,15 +100,47 @@ def test_no_answer_outside_the_data():
     assert answers == ["limit", "limit", "combination", None]
 
 
-def test_closest_trip_always_has_an_answer(cases):
-    """The button shown with "No answer" must never lead to another "No answer"."""
-    whole = cases.round().astype(int).to_dict("records")
-    problems = run_js("cases.map((t) => checkCoverage(model, trips, closestTrip(trips, t)).problem)",
-                      model=MODEL, trips=TRIPS["trips"], cases=whole)
-    # Only the starting charge, which is kept as asked, can still be outside the data here.
-    lowest, highest = map(round, MODEL["limits"]["start_soc"])
-    for trip, problem in zip(whole, problems):
-        assert problem is None or not lowest <= trip["start_soc"] <= highest
+def test_sliders_never_reach_a_trip_without_an_answer():
+    """3000 random slider moves from the start trip: the page must always have an answer."""
+    problems, reached = run_js("""(() => {
+        let trip = { km: 120, temp_c: -1, start_soc: 80, avg_kmh: 85 }, seed = 1, problems = 0;
+        const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        const reached = Object.fromEntries(Object.keys(NAMES).map((k) => [k, [trip[k], trip[k]]]));
+        for (let i = 0; i < 3000; i++) {
+            const key = Object.keys(NAMES)[Math.floor(random() * 4)], [min, max] = model.limits[key];
+            const wanted = random() < 0.3 ? trip[key] + (random() < 0.5 ? 1 : -1) : Math.round(min + random() * (max - min));
+            trip = { ...trip, [key]: moveSlider(valuesWithAnswer(model, trips, trip, key), trip[key], wanted) };
+            if (checkCoverage(model, trips, trip).problem) problems++;
+            reached[key] = [Math.min(reached[key][0], trip[key]), Math.max(reached[key][1], trip[key])];
+        }
+        return [problems, reached];
+    })()""", model=MODEL, trips=TRIPS["trips"])
+    assert problems == 0
+    # The ends of every slider can still be reached: no corner of the data is locked away.
+    for key, (lowest, highest) in reached.items():
+        low, high = map(round, MODEL["limits"][key])
+        assert lowest <= low + 2 and highest >= high - 2, key
+
+
+def test_examples_and_start_trips_have_an_answer():
+    code = (DOCS / "app.js").read_text(encoding="utf-8")
+    found = re.findall(r"\{ km: \d+, temp_c: -?\d+, start_soc: \d+, avg_kmh: \d+ \}", code)
+    assert len(found) == 5  # three examples, the start trip and trip A
+    problems = run_js(f"[{', '.join(found)}].map((t) => checkCoverage(model, trips, t).problem)",
+                      model=MODEL, trips=TRIPS["trips"])
+    assert problems == [None] * 5
+
+
+def test_same_fleet_plans():
+    asked = [(minutes, kw) for minutes in [10, 60, 137, 240] for kw in [11, 50, 100]]
+    js = run_js("""asked.flatMap(([minutes, kw]) => ["model", "rule"].map((method) =>
+        bestPlan(fleet.counts[method], minutes, minutesPerPoint(fleet.kwh, kw))))""", fleet=FLEET, asked=asked)
+    python = [d.best_plan(FLEET["counts"][method], minutes, kw)
+              for minutes, kw in asked for method in ["model", "rule"]]
+    for a, b in zip(js, python, strict=True):
+        assert (a["margin"], a["short"]) == (b["margin"], b["short"])
+        assert a["minutes"] == pytest.approx(b["minutes"], abs=1e-6)
+        assert a["perCar"] == pytest.approx(list(b["per_car"].values()), abs=1e-6)
 
 
 def test_exported_files_are_up_to_date():

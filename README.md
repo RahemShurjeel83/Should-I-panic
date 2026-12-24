@@ -37,6 +37,20 @@ A trip runs from the first to the last moment of movement (above 1 km/h). More t
 
 [src/check_rules.py](src/check_rules.py) tests these rules, for example with shorter and longer stops.
 
+## From prediction to decision
+
+The page also answers a business question: **how much should a fleet charge before each trip?** Charge too little and a car runs short. Charge too much and someone waits for nothing. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
+
+Example: a car that runs short loses 60 minutes, and the charger has 50 kW. Both are assumptions the visitor can change.
+
+| Plan | Minutes lost per trip |
+|---|--:|
+| Model, no margin | 28.1 |
+| Simple rule (same usage per km) + best margin | 6.0 |
+| **Model + best margin (47%)** | **5.9** |
+
+**The margin matters far more than the model.** The model's error is 19% smaller than the rule's, but that saves only 2% of the time here. Over 15 combinations of the two assumptions the difference runs from 1% worse to 12% better ([results/fleet.csv](results/fleet.csv)), and the model is never better for more than 5 of the 7 cars. This counts waiting time only and assumes a steady charging speed.
+
 ## Errors
 
 Average error in battery points on the hidden car. Every car counts the same.
@@ -115,6 +129,7 @@ python src/build_trips.py         # trips and the table of removed drives
 python src/check_rules.py         # checks behind the trip rules
 python src/evaluate.py            # all tests on hidden cars -> results/results.json
 python src/export_app.py          # model and trips for the website -> docs/data/
+python src/decide.py              # safety margins for a fleet -> results/fleet.csv, docs/data/fleet.json
 python -m pytest                  # needs Node, Edge or Chrome for the JavaScript test
 ```
 
@@ -123,6 +138,7 @@ python -m pytest                  # needs Node, Edge or Chrome for the JavaScrip
 | [sql/trips.sql](sql/trips.sql) | Raw signals to trips |
 | [src/model.py](src/model.py) | The models and the likely range |
 | [src/evaluate.py](src/evaluate.py) | Hiding one car at a time |
+| [src/decide.py](src/decide.py) | The best safety margin for a fleet |
 | [docs/](docs/) | The website |
 
 ## Data credit and licences

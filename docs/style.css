@@ -10,7 +10,8 @@
   /* Dark theme (default) */
   --page: #12171c;
   --raised: #1d252c;
-  --line: #3b4752;
+  --line: #333e48;
+  --track: #8b99a5;
   --ink: #eef2f5;
   --ink-soft: #aab7c2;
   --blue: #6cb4ff;       /* links, sliders, trip B, cold */
@@ -28,7 +29,8 @@
 [data-theme=light] {
   --page: #e3e7ea;
   --raised: #ffffff;
-  --line: #aab4bc;
+  --line: #b9c2c9;
+  --track: #59646e;
   --ink: #14181b;
   --ink-soft: #47515a;
   --blue: #0b4a8f;
@@ -83,7 +85,6 @@ button.solid:hover { background: var(--ink); color: var(--page); }
 .sign { display: inline-block; white-space: nowrap; font: 700 1.75rem/1 var(--din); padding: 11px 17px; margin: 0; border: 3px solid; border-radius: 6px; }
 .go .sign { background: var(--sign-blue); color: #fff; box-shadow: 0 0 0 3px var(--sign-blue); }
 .charge .sign { background: var(--yellow); color: #000; border-color: #000; }
-.unknown .sign { display: none; }
 .loading .result, .loading .speedometer, .loading .hero-tools { visibility: hidden; }
 .hero-tools { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; gap: 10px; }
 .hero-tools button { min-height: 40px; padding: 7px 12px; font-size: .9375rem; }
@@ -106,15 +107,16 @@ button.solid:hover { background: var(--ink); color: var(--page); }
 .controls.narrow { grid-template-columns: 1fr; gap: 6px; }
 .control { display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: end; }
 .control output { font: 700 1.5rem/1 var(--din); }
-input[type=range] { grid-column: 1 / -1; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
-input[type=range]::-webkit-slider-runnable-track { height: 8px; background: var(--line); }
-input[type=range]::-moz-range-track { height: 8px; background: var(--line); }
+input[type=range] { grid-column: 1 / -1; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; --from: 0%; --to: 100%; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; background: linear-gradient(90deg, var(--line) var(--from), var(--track) var(--from) var(--to), var(--line) var(--to)); }
+input[type=range]::-moz-range-track { height: 8px; background: linear-gradient(90deg, var(--line) var(--from), var(--track) var(--from) var(--to), var(--line) var(--to)); }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 32px; margin-top: -12px; background: var(--blue); border: 3px solid var(--page); border-radius: 3px; box-shadow: 0 0 0 2px var(--blue); }
 input[type=range]::-moz-range-thumb { width: 12px; height: 26px; background: var(--blue); border: 3px solid var(--page); border-radius: 3px; box-shadow: 0 0 0 2px var(--blue); }
 input[type=range]:focus-visible { outline: none; }
 input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 5px var(--ink); }
 input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 5px var(--ink); }
 input[type=range]:disabled { opacity: .5; cursor: default; }
+.slider-note { margin: 6px 0 0; }
 .notice { margin: 16px 0 0; padding: 10px 14px; border-left: 6px solid var(--ink); background: var(--raised); }
 
 /* Every section below: words on the left, picture on the right */
@@ -185,6 +187,14 @@ svg text { font-family: "Source Sans 3", "Segoe UI", sans-serif; }
 .you-here-back { stroke: var(--page); stroke-width: 7; }
 .blue { color: var(--blue); }
 .tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); width: 220px; background: var(--ink); color: var(--page); font-size: .9375rem; line-height: 1.35; padding: 8px 10px; pointer-events: none; }
+
+.curve { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.curve.ours { stroke: var(--blue); }
+.curve.rule { stroke: var(--ink-soft); }
+.best { stroke: var(--page); stroke-width: 2; }
+.best.ours { fill: var(--blue); }
+.best.rule { fill: var(--ink-soft); }
+#fleet-text { margin-bottom: 26px; }
 
 .error-bars { display: grid; grid-template-columns: auto 1fr auto; gap: 9px 16px; align-items: center; margin-bottom: 40px; font-variant-numeric: tabular-nums; }
 .error-bars i { height: 16px; background: var(--distance); }

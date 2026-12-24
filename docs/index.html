@@ -30,7 +30,6 @@
         <p class="unit" id="unit">left on arrival</p>
         <p id="range"></p>
         <p class="sign" id="sign"></p>
-        <button type="button" class="solid" id="closest" hidden>Show the closest trip with an answer</button>
       </div>
     </div>
   </div>
@@ -52,6 +51,7 @@
     </div>
   </div>
   <div class="controls" id="controls"></div>
+  <p class="small slider-note">The bright part of a slider is where the data has real trips like yours. It moves when you change another slider.</p>
   <p class="notice" id="notice" role="status" hidden></p>
 </section>
 
@@ -76,6 +76,22 @@
   </div>
 </section>
 
+<section class="block wrap" aria-labelledby="fleet-title">
+  <div class="intro">
+    <h2 id="fleet-title">Charging for a fleet</h2>
+    <p>A company must decide how much to charge before every trip. Too little, and the car runs short. Too much, and someone waits for nothing. What is the best safety margin on top of the prediction?</p>
+    <div class="controls narrow" id="fleet-controls"></div>
+    <p class="small">These two sliders are your assumptions. The trips are real. We count waiting time only and assume the charger runs at a steady speed.</p>
+  </div>
+  <div>
+    <svg class="road" id="fleet-curve" role="img" aria-labelledby="fleet-text"></svg>
+    <p class="finding" id="fleet-text" role="status"></p>
+    <h3>Minutes lost per trip</h3>
+    <div class="error-bars" id="fleet-bars"></div>
+    <p class="small">The curves show every margin over all trips. For the two best-margin bars, the margin was chosen on six cars and then used on the hidden seventh. With seven cars, a difference of a few percent can be chance.</p>
+  </div>
+</section>
+
 <section class="block wrap" aria-labelledby="compare-title">
   <div class="intro">
     <h2 id="compare-title">Compare two trips</h2>
@@ -88,7 +104,6 @@
   <div class="compare-drawing">
     <svg class="road" id="compare-road" role="img" aria-labelledby="compare-text"></svg>
     <p class="finding" id="compare-text" role="status"></p>
-    <button type="button" id="compare-closest" hidden>Use the closest trip with an answer</button>
   </div>
 </section>
 

@@ -1,7 +1,6 @@
 // The driving scene. It shows the sliders as a picture:
 //   temperature -> sky, landscape, snow or heat     speed -> how fast everything moves
 //   distance -> how wide the road is                battery -> the pack under the car's door
-//   no answer -> fog
 // It is an illustration. All numbers come from app.js, nothing is calculated here.
 
 // Colours at four temperatures. Values in between are mixed.
@@ -79,13 +78,11 @@ function makeScene(canvas) {
     trees(col, horizon + 5, way * 0.32, size);
     c.fillStyle = col.ground; c.fillRect(0, horizon, w, h);
     road(theme, middle, half, size);
-    if (now.temp > 27) shimmer(horizon, size);
 
     const length = small ? Math.min(w * 0.6, 270) : Math.min(w * 0.33, 430);
     const carX = small ? w * 0.05 : Math.max(w * 0.14, (w - 1176) / 2 + 60);
     car(theme, carX, middle + 12 * size, length / 460);
     if (now.temp < 3) snow(w, h, Math.min(1, (3 - now.temp) / 9), theme);
-    if (now.fog > 0.01) fog(w, h, horizon, theme);
 
     function hills(color, base, height, wave, shift) {
       c.fillStyle = color; c.beginPath(); c.moveTo(0, base + 4);
@@ -147,15 +144,6 @@ function makeScene(canvas) {
         c.fillStyle = "#14181b"; c.fillRect(x, top - 21 * s, 6 * s, 6 * s);
       });
     }
-    function shimmer(base, s) {
-      c.strokeStyle = "#ffe0b0"; c.lineWidth = 1.5; c.globalAlpha = Math.min(0.5, (now.temp - 27) / 14);
-      for (let row = 0; row < 3; row++) {
-        c.beginPath();
-        for (let x = 0; x <= w; x += 8) c.lineTo(x, base - (6 + row * 13) * s + Math.sin(x * 0.045 + clock * 3 + row * 2) * 3);
-        c.stroke();
-      }
-      c.globalAlpha = 1;
-    }
     function snow(width, height, amount, mode) {
       c.fillStyle = mode === "dark" ? "#eef4f9" : "#ffffff";
       const lean = 30 + now.kmh * 3;
@@ -166,21 +154,6 @@ function makeScene(canvas) {
         const x = (((chance(i + 99) * width * 1.5 - clock * lean) % width) + width) % width;
         c.globalAlpha = y < textEnds ? 0.22 : 0.95;
         c.beginPath(); c.arc(x, y, 1.3 + chance(i + 7) * 2, 0, 7); c.fill();
-      }
-      c.globalAlpha = 1;
-    }
-    // Layers of fog that drift at different speeds, each with a wavy top
-    function fog(width, height, base, mode) {
-      c.fillStyle = mode === "dark" ? "#7f8d99" : "#f3f6f8";
-      c.globalAlpha = now.fog * 0.38;
-      for (let layer = 0; layer < 3; layer++) {
-        const top = base - 46 + layer * (height - base) * 0.3;
-        c.beginPath(); c.moveTo(0, height);
-        for (let x = 0; x <= width + 12; x += 12) {
-          const p = x * 0.006 + layer * 2 + clock * (0.25 + layer * 0.12);
-          c.lineTo(x, top + 13 * Math.sin(p) + 6 * Math.sin(p * 2.3));
-        }
-        c.lineTo(width + 12, height); c.fill();
       }
       c.globalAlpha = 1;
     }
@@ -225,7 +198,7 @@ function makeScene(canvas) {
     for (let i = 0; i < cells; i++) {
       const pct = (i + 0.5) / cells * 100;
       let color = "#2c363f";
-      if (pct <= now.soc) color = !goal.known || pct <= now.arrival ? (goal.charge ? "#ffcc00" : "#5fb0ff") : (goal.charge ? "#7a6518" : "#2f5e8c");
+      if (pct <= now.soc) color = pct <= now.arrival ? (goal.charge ? "#ffcc00" : "#5fb0ff") : (goal.charge ? "#7a6518" : "#2f5e8c");
       if (now.charging > 0.05 && pct <= now.soc && Math.abs(i - wave) < 2) color = "#ffffff";
       c.fillStyle = color; c.fillRect(left + i * step, y + 6, step - 1.6, h - 12);
     }
@@ -245,7 +218,7 @@ function makeScene(canvas) {
     if (paused || !visible) { running = false; return; }
     const dt = Math.min(0.05, (time - last) / 1000); last = time;
     const ease = 1 - Math.exp(-dt * 5);
-    for (const key of ["temp", "wide", "kmh", "soc", "arrival", "fog"]) now[key] += (goal[key] - now[key]) * ease;
+    for (const key of ["temp", "wide", "kmh", "soc", "arrival"]) now[key] += (goal[key] - now[key]) * ease;
     now.charging = Math.max(0, now.charging - dt);
     clock += dt; way += now.kmh * 6.5 * dt;  // the world moves in step with the speed
     draw();
@@ -261,10 +234,10 @@ function makeScene(canvas) {
   document.fonts?.load('700 21px "D-DIN"').then(wake);
 
   return {
-    // next: { km, wide (0 to 1), temp, kmh, soc, arrival, charge, known }
+    // next: { km, wide (0 to 1), temp, kmh, soc, arrival, charge }
     show(next) {
       const more = goal && next.soc > goal.soc;
-      goal = { ...next, fog: next.known ? 0 : 1 };
+      goal = next;
       now ??= { ...goal, charging: 0 };
       if (more) now.charging = 1.3;
       wake();
