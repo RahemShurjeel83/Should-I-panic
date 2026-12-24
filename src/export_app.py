@@ -49,8 +49,8 @@ def main():
 
     folder = ROOT / "docs" / "data"
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "model.json").write_text(json.dumps(app, indent=1), encoding="utf-8")
-    (folder / "trips.json").write_text(json.dumps({"trips": rows, "game": game}), encoding="utf-8")
+    (folder / "model.json").write_text(json.dumps(app, indent=1), encoding="utf-8", newline="\n")
+    (folder / "trips.json").write_text(json.dumps({"trips": rows, "game": game}), encoding="utf-8", newline="\n")
     print(json.dumps(app["model"], indent=1))
 
 

@@ -98,7 +98,7 @@ def main():
     # Six decimals: the forest adds its trees in a varying order, which changes the 15th digit.
     results = json.loads(json.dumps(results), parse_float=lambda x: round(float(x), 6))
     (ROOT / "results").mkdir(exist_ok=True)
-    (ROOT / "results" / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+    (ROOT / "results" / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8", newline="\n")
     return trips, out, results
 
 
