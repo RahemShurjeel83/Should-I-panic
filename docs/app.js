@@ -76,12 +76,20 @@ function showTrip() {
     : outside.length ? `Roughly ${r.low}% to ${r.high}%, but not tested here`
     : `Likely between ${r.low}% and ${r.high}%`;
   $("trust").textContent = trustMessage(outside, count);
+  $("answer").textContent = panic(r, outside.length > 0);
 
   const { min, max } = CONTROLS.km;
   scene.show({ km: trip.km, wide: (trip.km - min) / (max - min), temp: trip.temp_c,
     kmh: trip.avg_kmh, soc: trip.start_soc, arrival: r.arrival, charge: r.chargeFirst });
   drawSpeedometer($("speedometer"), trip.avg_kmh);
   showWhy(r);
+}
+
+// The answer to the question in the title.
+function panic(r, untested) {
+  if (untested) return `Probably${r.chargeFirst ? "" : " not"}. But this trip is untested.`;
+  if (r.emptyAtKm) return "Yes. You would not get there.";
+  return r.chargeFirst ? `A little. Your ${reserve}% reserve is at risk.` : `No. You should arrive with ${r.arrival}%.`;
 }
 
 function trustMessage(outside, count) {

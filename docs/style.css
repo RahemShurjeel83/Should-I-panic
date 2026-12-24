@@ -67,6 +67,7 @@ button.solid:hover { background: var(--ink); color: var(--page); }
 .hero-text { position: relative; display: flex; justify-content: space-between; gap: 40px; padding-top: 28px; }
 .hero header { max-width: 30rem; }
 .hero header p { font-size: 1.1875rem; margin-top: 10px; }
+.hero header .answer { font: 700 1.625rem/1.2 var(--din); margin: 10px 0 0; }
 .result { display: flex; gap: 24px; align-items: center; }
 .result > div { width: 236px; }
 .arrival-number { font: 700 11rem/.8 var(--din); margin: 0; letter-spacing: -.03em; text-align: right; }
@@ -204,7 +205,8 @@ summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 10px 0
   .block::before { left: 16px; right: 16px; }
   h1 { font-size: 1.875rem; }
   h2 { font-size: 1.625rem; }
-  .hero { height: 500px; }
+  .hero { height: 530px; }
+  .hero header .answer { font-size: 1.25rem; margin: 4px 0 0; }
   .hero-text { display: block; padding-top: 16px; }
   .hero header p { font-size: 1rem; line-height: 1.35; margin: 6px 0 14px; }
   .result { gap: 14px; justify-content: flex-start; }

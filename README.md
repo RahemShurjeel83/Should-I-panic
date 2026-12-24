@@ -1,4 +1,4 @@
-# Will I make it?
+# Should I panic?
 
 **Can we predict the battery left on arrival, for an electric car we have never seen?**
 
