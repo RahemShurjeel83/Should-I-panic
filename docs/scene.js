@@ -191,7 +191,7 @@ function makeScene(canvas) {
   function battery() {
     const x = 146, y = -63, w = 170, h = 35, cells = 16;
     c.fillStyle = "#0d1216"; c.beginPath(); c.roundRect(x, y, w, h, 4); c.fill();
-    c.fillStyle = "#fff"; c.textAlign = "left"; c.font = '700 28px "D-DIN", sans-serif';
+    c.fillStyle = "#fff"; c.textAlign = "left"; c.font = `700 ${goal.soc === 100 ? 23 : 28}px "D-DIN", sans-serif`;
     c.fillText(`${goal.soc}%`, x + 6, y + 27);
     const left = x + 64, step = (w - 69) / cells;
     const wave = (clock * 26) % 28;  // a light that runs through the cells while charging
@@ -248,13 +248,13 @@ function makeScene(canvas) {
   };
 }
 
-// The speedometer: a dial from 0 to 140 km/h.
+// The speedometer: a dial from 0 to 160 km/h.
 function drawSpeedometer(svg, kmh) {
-  const angle = (v) => -120 + v / 140 * 240;
+  const angle = (v) => -120 + v / 160 * 240;
   const at = (v, r) => { const a = (angle(v) - 90) * Math.PI / 180; return [100 + Math.cos(a) * r, 100 + Math.sin(a) * r]; };
   if (!svg.needle) {
     add(svg, "circle", { cx: 100, cy: 100, r: 97, class: "dial" });
-    for (let v = 0; v <= 140; v += 10) {
+    for (let v = 0; v <= 160; v += 10) {
       const big = v % 20 === 0, [x1, y1] = at(v, 88), [x2, y2] = at(v, big ? 74 : 81);
       add(svg, "line", { x1, y1, x2, y2, class: big ? "tick big" : "tick" });
       if (v % 40 === 0) { const [tx, ty] = at(v, 58); add(svg, "text", { x: tx, y: ty + 6, class: "dial-text", "text-anchor": "middle" }, v); }

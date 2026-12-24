@@ -25,7 +25,7 @@ def final_model(trips):
         "comfort_c": m.COMFORT_C,
         # Likely range: this much less or more battery used, per km.
         "range_low": low, "range_high": high,
-        # What the data covers. Outside this the website gives no answer.
+        # What the data covers. Beyond it the website says that the prediction is untested.
         "limits": {c: [trips[c].min(), trips[c].max()]
                    for c in ["km", "temp_c", "start_soc", "avg_kmh"]},
     }
@@ -40,12 +40,14 @@ def main():
 
     rows = [{"car": cars[t.vehicle_id], "km": round(t.km, 1), "temp_c": round(t.temp_c, 1),
              "start_soc": round(t.start_soc, 1), "avg_kmh": round(t.avg_kmh, 1),
-             "used": round(t.used, 1)} for t in trips.itertuples()]
-    # The game: random trips with a fixed seed. The guess comes from a model that never saw that car.
+             "used": round(t.used, 1),
+             # Predicted without this car: by the model, and by the simple rule (same usage per km).
+             "model": round(out.linear[t.Index], 1), "rule": round(out["same usage per km"][t.Index], 1)}
+            for t in trips.itertuples()]
+    # The game: random trips with a fixed seed.
     long_enough = trips.index[trips.km >= GAME_MIN_KM]
     chosen = np.random.default_rng(SEED).choice(long_enough, GAME_TRIPS, replace=False)
-    game = [{**rows[i], "model_used": out.linear[i], "low": out.low[i], "high": out.high[i]}
-            for i in chosen]
+    game = [int(i) for i in chosen]
 
     folder = ROOT / "docs" / "data"
     folder.mkdir(parents=True, exist_ok=True)

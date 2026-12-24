@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Will I make it?</title>
-<meta name="description" content="Set up a trip in an electric car and see the battery level on arrival, predicted from 684 real trips.">
+<meta name="description" content="Can we predict the battery left on arrival for an electric car we have never seen? A model tested on 684 real trips.">
 <link rel="preload" href="fonts/D-DIN-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -22,7 +22,7 @@
   <div class="wrap hero-text">
     <header>
       <h1 id="title">Will I make it?</h1>
-      <p>Plan a trip in an electric car. See how much battery is left when you arrive, based on <span data-fill="trips"></span> real trips.</p>
+      <p>Can we predict the battery left on arrival, for an electric car we have never seen? Set a trip and get the prediction.</p>
     </header>
     <div class="result" id="result">
       <p class="arrival-number" id="arrival"></p>
@@ -51,24 +51,19 @@
     </div>
   </div>
   <div class="controls" id="controls"></div>
-  <p class="small slider-note">The bright part of a slider is where the data has real trips like yours. It moves when you change another slider.</p>
-  <p class="notice" id="notice" role="status" hidden></p>
-</section>
-
-<section class="block wrap" aria-labelledby="way-title">
-  <div class="intro">
-    <h2 id="way-title">Along the way</h2>
-    <p id="way-text"></p>
-    <p class="small">The blue area is the likely range. It opens up because a longer trip is harder to predict. If its low end is below your reserve, the advice is to charge first.</p>
+  <p class="small slider-note">The marked part of a slider is what the real trips cover. You can go further, but the prediction is not tested there.</p>
+  <div class="notice">
+    <p id="trust" role="status"></p>
+    <p>Tested on <span data-fill="trips"></span> real trips by cars the model had never seen: off by <b><span data-fill="error"></span> battery points</b> on average, and by <b><span data-fill="error_long"></span></b> on trips over 100 km. <a href="#proof-title">See the proof</a></p>
   </div>
-  <svg class="road" id="road" role="img" aria-labelledby="way-text"></svg>
 </section>
 
-<section class="block wrap" aria-labelledby="split-title">
+<section class="block wrap" aria-labelledby="why-title">
   <div class="intro">
-    <h2 id="split-title">Where the battery goes</h2>
-    <p id="split-text"></p>
-    <p class="small">The model is a sum, so it can be split like this. These are patterns in the data, not proof of cause: cold trips can also differ in ways nobody recorded, such as heating or wet roads.</p>
+    <h2 id="why-title">Why this number?</h2>
+    <p id="why-text"></p>
+    <p id="why-advice"></p>
+    <p class="small">The model is a simple sum, learned from the real trips. It shows patterns, not proof of cause: cold trips can also differ in ways nobody recorded, such as heating or wet roads.</p>
   </div>
   <div>
     <div class="bar" id="bar" aria-hidden="true"></div>
@@ -76,10 +71,63 @@
   </div>
 </section>
 
+<section class="block wrap" aria-labelledby="proof-title">
+  <div class="intro">
+    <h2 id="proof-title">Does it work on a new car?</h2>
+    <p>We hid one car, let the model learn from the other six, and predicted every trip of the hidden car. Then we did the same for all seven.</p>
+    <p>On average the model is <b><span data-fill="better"></span>% better</b> than a simple rule that gives every car the same use per km.</p>
+    <p class="choice-label" id="method-label">Predict with</p>
+    <div class="choice" role="group" aria-labelledby="method-label">
+      <button type="button" data-method="model">Model</button>
+      <button type="button" data-method="rule">Simple rule</button>
+    </div>
+    <p class="choice-label" id="car-label">Hidden car</p>
+    <div class="choice" role="group" aria-labelledby="car-label">
+      <button type="button" data-car="0">All</button>
+      <button type="button" data-car="1" aria-label="Car 1">1</button>
+      <button type="button" data-car="2" aria-label="Car 2">2</button>
+      <button type="button" data-car="3" aria-label="Car 3">3</button>
+      <button type="button" data-car="4" aria-label="Car 4">4</button>
+      <button type="button" data-car="5" aria-label="Car 5">5</button>
+      <button type="button" data-car="6" aria-label="Car 6">6</button>
+      <button type="button" data-car="7" aria-label="Car 7">7</button>
+    </div>
+  </div>
+  <div>
+    <div class="plot-frame">
+      <svg class="plot" id="proof" role="img" aria-labelledby="proof-text"></svg>
+      <p class="tip" id="tip" hidden></p>
+    </div>
+    <p class="finding" id="proof-text" role="status"></p>
+    <p class="small">Each dot is one real trip. Above the line, the car used more than predicted. We compare battery used, not battery left: the starting level is known, so battery left would make the model look better than it is.</p>
+    <div class="two">
+      <div>
+        <h3>Where it is weak</h3>
+        <ul>
+          <li>Long trips: on the <span data-fill="n_long"></span> trips over 100 km it is off by <span data-fill="error_long"></span> points.</li>
+          <li>The likely range should hold at least 75% of trips. It holds <span data-fill="in_range"></span>%, so it just misses our goal.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>And on unusual trips?</h3>
+        <p><span data-fill="none_trips"></span> trips were unlike anything the other cars did. The model was off by <span data-fill="none_error"></span> points per 100 km there, and by <span data-fill="many_error"></span> on common trips. So it did no worse, but <span data-fill="none_trips"></span> trips by <span data-fill="none_cars"></span> cars are thin evidence.</p>
+      </div>
+    </div>
+    <details>
+      <summary>Show all test results</summary>
+      <h3>Average error, in battery points</h3>
+      <div class="error-bars" id="versions"></div>
+      <h3>Car by car</h3>
+      <div class="scroll"><table id="cars"></table></div>
+      <p class="small">In the bars, every car counts the same, however many trips it made. “Inside range” is the share of trips that ended in the likely range.</p>
+    </details>
+  </div>
+</section>
+
 <section class="block wrap" aria-labelledby="fleet-title">
   <div class="intro">
-    <h2 id="fleet-title">Charging for a fleet</h2>
-    <p>A company must decide how much to charge before every trip. Too little, and the car runs short. Too much, and someone waits for nothing. What is the best safety margin on top of the prediction?</p>
+    <h2 id="fleet-title">What is it good for?</h2>
+    <p>Picture a company with a fleet of cars. It must decide how much to charge before every trip. Too little, and the car runs short. Too much, and someone waits for nothing. What is the best safety margin on top of the prediction?</p>
     <div class="controls narrow" id="fleet-controls"></div>
     <p class="small">These two sliders are your assumptions. The trips are real. We count waiting time only and assume the charger runs at a steady speed.</p>
   </div>
@@ -92,25 +140,10 @@
   </div>
 </section>
 
-<section class="block wrap" aria-labelledby="compare-title">
-  <div class="intro">
-    <h2 id="compare-title">Compare two trips</h2>
-    <p>Trip A stays fixed. Change trip B and see both on the same road. They start as the same drive in winter and in summer.</p>
-    <p class="pinned"><b class="tag-a">Trip A</b> <span id="pinned"></span></p>
-    <button type="button" id="pin">Use my trip from above as trip A</button>
-    <p class="pinned"><b class="tag-b">Trip B</b></p>
-    <div class="controls narrow" id="compare-controls"></div>
-  </div>
-  <div class="compare-drawing">
-    <svg class="road" id="compare-road" role="img" aria-labelledby="compare-text"></svg>
-    <p class="finding" id="compare-text" role="status"></p>
-  </div>
-</section>
-
 <section class="block wrap" aria-labelledby="game-title">
   <div class="intro">
-    <h2 id="game-title">Beat the model</h2>
-    <p>These are real trips. The model that guesses here was built without the car that drove them, so you both start fair.</p>
+    <h2 id="game-title">Can you do better?</h2>
+    <p>These are real trips. Guess the battery left on arrival, then see what the model said. It never saw the car either, so you both start fair.</p>
     <p id="score"></p>
   </div>
   <div>
@@ -122,35 +155,6 @@
       <button type="button" class="primary" id="game-button">Check my guess</button>
     </div>
     <p class="finding" id="game-result" role="status"></p>
-  </div>
-</section>
-
-<section class="block wrap" aria-labelledby="data-title">
-  <div class="intro">
-    <h2 id="data-title">The real trips</h2>
-    <p id="data-text" role="status"></p>
-    <details><summary>Show as a table</summary><div class="scroll"><table id="bands"></table></div></details>
-  </div>
-  <div class="plot-frame">
-    <svg class="plot" id="plot" role="img" aria-labelledby="data-title data-text"></svg>
-    <p class="tip" id="tip" hidden></p>
-  </div>
-</section>
-
-<section class="block wrap" aria-labelledby="test-title">
-  <div class="intro">
-    <h2 id="test-title">How it was tested</h2>
-    <p>Each car was hidden once. The model learned from the other six and predicted the hidden one.</p>
-    <p id="test-main"></p>
-    <p id="test-range"></p>
-    <p id="test-weak"></p>
-  </div>
-  <div>
-    <h3>Average error, in battery points</h3>
-    <div class="error-bars" id="versions"></div>
-    <h3>Car by car</h3>
-    <div class="scroll"><table id="cars"></table></div>
-    <p class="small">Error: how many battery points the prediction was off, on average. In the bars above, every car counts the same, however many trips it made.</p>
   </div>
 </section>
 
@@ -177,7 +181,7 @@
 </main>
 <noscript><p class="notice">This page needs JavaScript to calculate your trip.</p></noscript>
 <script src="model.js"></script>
-<script src="road.js"></script>
+<script src="charts.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>
 </body>

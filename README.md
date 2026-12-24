@@ -1,6 +1,6 @@
 # Will I make it?
 
-**An electric car is about to leave. What battery level will it have on arrival, and should it charge first?**
+**Can we predict the battery left on arrival, for an electric car we have never seen?**
 
 ![The website in dark mode: a white electric car drives through snow. It starts with 80% battery and arrives with 32%](screenshots/desktop.png)
 
@@ -96,6 +96,16 @@ Errors differ partly because some cars made longer trips. They say nothing about
 | Likely range holds 75–90% of true values | **Failed narrowly: 74.6%** |
 
 The range grows in step with distance and holds 78% of trips over 100 km. This form was chosen after seeing the test results: growing with the square root of distance, it held only 38% of them. In 8.6% of all trips the car used more battery than the range allowed; the target was 10%.
+
+**Unusual trips.** For each trip I counted similar trips by the other cars (within 5 °C and 15 km/h, and up to 1.5 times as long or as short).
+
+| Similar trips by other cars | Trips | Error per 100 km |
+|---|--:|--:|
+| None | 14 | 3.4 |
+| 1 to 4 | 102 | 4.4 |
+| 5 or more | 568 | 4.2 |
+
+The model did no worse on unusual trips, but 14 trips by 3 cars are thin evidence. So the website predicts every setting, and says when a trip is unusual or outside the data. Outside the data (for example below −8 °C) the prediction is untested.
 
 ## Limits
 

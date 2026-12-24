@@ -2,6 +2,7 @@
 
 The real docs/model.js runs in Node if it is installed, otherwise in a headless Edge or Chrome.
 """
+import itertools
 import json
 import re
 import shutil
@@ -83,52 +84,46 @@ def test_numbers_on_the_page_agree_with_each_other(cases):
                   model=MODEL, cases=whole)
     for r in rows:
         assert 0 <= r["low"] <= r["arrival"] <= r["high"]
-        assert r["used"] == r["start"] - r["arrival"]
+        assert r["used"] == r["start"] - r["arrival"] or r["emptyAtKm"]
         assert r["chargeFirst"] == (r["low"] < 10)
-        if r["emptyAtKm"] is None:
-            assert sum(r["parts"].values()) == r["used"]
-            assert min(r["parts"].values()) >= 0
+        assert sum(r["parts"].values()) == r["used"]
+        assert min(r["parts"].values()) >= 0
 
 
-def test_no_answer_outside_the_data():
-    far = [{"km": 400, "temp_c": 10, "start_soc": 80, "avg_kmh": 90},
-           {"km": 50, "temp_c": -15, "start_soc": 80, "avg_kmh": 60},
-           {"km": 260, "temp_c": -7, "start_soc": 95, "avg_kmh": 85}]
-    normal = {"km": 25, "temp_c": 5, "start_soc": 70, "avg_kmh": 50}
-    answers = run_js("cases.map((t) => checkCoverage(model, trips, t).problem)",
-                     model=MODEL, trips=TRIPS["trips"], cases=far + [normal])
-    assert answers == ["limit", "limit", "combination", None]
+def test_every_slider_position_gets_a_prediction():
+    """The ends of all sliders, combined in every way, must give sensible whole numbers."""
+    ends = dict(re.findall(r"^  (\w+): \{ label: .*?(min: -?\d+, max: \d+)", (DOCS / "app.js").read_text(encoding="utf-8"), re.M))
+    low, high = ({k: int(re.findall(r"-?\d+", ends[k])[i]) for k in MODEL["limits"]} for i in [0, 1])
+    for key, (lowest, highest) in MODEL["limits"].items():
+        assert low[key] <= lowest and high[key] >= highest  # the sliders reach all of the data
+    corners = [dict(zip(low, values)) for values in itertools.product(*zip(low.values(), high.values()))]
+    rows = run_js("""cases.map((t) => { const r = result(model, t, 10);
+        return { ...r, parts: roundParts(split(model, t), r.used) }; })""", model=MODEL, cases=corners)
+    for r in rows:
+        assert 0 <= r["low"] <= r["arrival"] <= r["high"] <= 100
+        assert r["used"] > 0 and min(r["parts"].values()) >= 0
+        assert sum(r["parts"].values()) == r["used"]
 
 
-def test_sliders_never_reach_a_trip_without_an_answer():
-    """3000 random slider moves from the start trip: the page must always have an answer."""
-    problems, reached = run_js("""(() => {
-        let trip = { km: 120, temp_c: -1, start_soc: 80, avg_kmh: 85 }, seed = 1, problems = 0;
-        const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-        const reached = Object.fromEntries(Object.keys(NAMES).map((k) => [k, [trip[k], trip[k]]]));
-        for (let i = 0; i < 3000; i++) {
-            const key = Object.keys(NAMES)[Math.floor(random() * 4)], [min, max] = model.limits[key];
-            const wanted = random() < 0.3 ? trip[key] + (random() < 0.5 ? 1 : -1) : Math.round(min + random() * (max - min));
-            trip = { ...trip, [key]: moveSlider(valuesWithAnswer(model, trips, trip, key), trip[key], wanted) };
-            if (checkCoverage(model, trips, trip).problem) problems++;
-            reached[key] = [Math.min(reached[key][0], trip[key]), Math.max(reached[key][1], trip[key])];
-        }
-        return [problems, reached];
-    })()""", model=MODEL, trips=TRIPS["trips"])
-    assert problems == 0
-    # The ends of every slider can still be reached: no corner of the data is locked away.
-    for key, (lowest, highest) in reached.items():
-        low, high = map(round, MODEL["limits"][key])
-        assert lowest <= low + 2 and highest >= high - 2, key
+def test_trust_message_levels():
+    cases = [{"km": 25, "temp_c": 5, "start_soc": 70, "avg_kmh": 50},    # common
+             {"km": 260, "temp_c": -7, "start_soc": 95, "avg_kmh": 85},  # inside each limit, but unusual together
+             {"km": 400, "temp_c": -15, "start_soc": 80, "avg_kmh": 90}]
+    common, unusual, far = run_js("cases.map((t) => trust(model, trips, t))",
+                                  model=MODEL, trips=TRIPS["trips"], cases=cases)
+    assert common["outside"] == [] and common["count"] >= 5
+    assert unusual == {"outside": [], "count": 0}
+    assert far["outside"] == ["km", "temp_c"]
 
 
-def test_examples_and_start_trips_have_an_answer():
-    code = (DOCS / "app.js").read_text(encoding="utf-8")
-    found = re.findall(r"\{ km: \d+, temp_c: -?\d+, start_soc: \d+, avg_kmh: \d+ \}", code)
-    assert len(found) == 5  # three examples, the start trip and trip A
-    problems = run_js(f"[{', '.join(found)}].map((t) => checkCoverage(model, trips, t).problem)",
-                      model=MODEL, trips=TRIPS["trips"])
-    assert problems == [None] * 5
+def test_dots_show_the_hidden_car_predictions():
+    """The dots in the proof chart give the same errors as results.json."""
+    trips = pd.DataFrame(TRIPS["trips"])
+    errors = APP["results"]["errors"]
+    for column, name in [("model", "linear"), ("rule", "same usage per km")]:
+        per_car = (trips[column] - trips.used).abs().groupby(trips.car).mean()
+        for car, number in APP["cars"].items():
+            assert per_car[number] == pytest.approx(errors[name]["per_car"][car], abs=0.05)
 
 
 def test_same_fleet_plans():
@@ -150,7 +145,7 @@ def test_exported_files_are_up_to_date():
     assert len(TRIPS["trips"]) == results["trips"]
 
 
-def test_game_and_dots_contain_no_dates():
-    allowed = {"car", "km", "temp_c", "start_soc", "avg_kmh", "used", "model_used", "low", "high"}
-    for trip in TRIPS["trips"] + TRIPS["game"]:
+def test_website_trips_contain_no_dates():
+    allowed = {"car", "km", "temp_c", "start_soc", "avg_kmh", "used", "model", "rule"}
+    for trip in TRIPS["trips"]:
         assert set(trip) <= allowed

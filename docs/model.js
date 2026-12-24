@@ -3,8 +3,6 @@
 //
 // A trip is { km, temp_c, start_soc, avg_kmh }.
 
-const NAMES = { km: "distance", temp_c: "temperature", start_soc: "starting charge", avg_kmh: "speed" };
-
 // Battery % used per 100 km.
 function usedPer100(model, trip) {
   const cold = Math.max(0, model.comfort_c - trip.temp_c);
@@ -26,14 +24,14 @@ function similarTrips(trips, trip) {
     t.km >= trip.km / 1.5 && t.km <= trip.km * 1.5);
 }
 
-// Can the data answer this? "problem" is set when it cannot, "few" when only just.
-function checkCoverage(model, trips, trip) {
-  for (const key of Object.keys(NAMES)) {
+// How far can this prediction be trusted? `outside` lists the settings that no real trip
+// reached. `count` is the number of real trips like this one.
+function trust(model, trips, trip) {
+  const outside = Object.keys(model.limits).filter((key) => {
     const [min, max] = model.limits[key].map(Math.round);
-    if (trip[key] < min || trip[key] > max) return { problem: "limit", key, min, max, count: 0 };
-  }
-  const count = similarTrips(trips, trip).length;
-  return { problem: count === 0 ? "combination" : null, few: count > 0 && count < 5, count };
+    return trip[key] < min || trip[key] > max;
+  });
+  return { outside, count: similarTrips(trips, trip).length };
 }
 
 // Everything the page shows, in whole battery points. Text and drawings both use
@@ -46,7 +44,8 @@ function result(model, trip, reserve) {
   const high = whole(trip.start_soc - p.low);
   return {
     arrival, low, high,
-    used: trip.start_soc - arrival,
+    // Points the trip needs. More than the starting charge when the battery runs empty.
+    used: p.used > trip.start_soc ? Math.ceil(p.used) : trip.start_soc - arrival,
     chargeFirst: low < reserve,
     // Where a straight drain reaches zero, or null when the car arrives.
     emptyAtKm: p.used > trip.start_soc ? trip.start_soc / usedPer100(model, trip) * 100 : null,
@@ -54,11 +53,11 @@ function result(model, trip, reserve) {
 }
 
 // Split the used battery into distance, cold and speed. The linear model is a sum,
-// so its parts can be read off directly. Speed is compared with the slowest trips in the data.
+// so its parts can be read off directly. Speed is compared with the slowest trip in the data.
 function split(model, trip) {
   const slowest = Math.round(model.limits.avg_kmh[0]);
   const cold = model.cold * Math.max(0, model.comfort_c - trip.temp_c) * trip.km / 100;
-  const speed = model.speed * ((trip.avg_kmh / 100) ** 2 - (slowest / 100) ** 2) * trip.km / 100;
+  const speed = model.speed * Math.max(0, (trip.avg_kmh / 100) ** 2 - (slowest / 100) ** 2) * trip.km / 100;
   return { distance: predictUsed(model, trip).used - cold - speed, cold, speed };
 }
 
@@ -70,22 +69,6 @@ function roundParts(parts, total) {
   let missing = total - Object.values(out).reduce((a, b) => a + b, 0);
   for (const name of byRemainder) if (missing > 0) { out[name] += 1; missing -= 1; }
   return out;
-}
-
-// A slider may only go where there are real trips like this one. Returns every value
-// of `key` that has an answer while the other settings stay as they are.
-function valuesWithAnswer(model, trips, trip, key) {
-  const [min, max] = model.limits[key].map(Math.round), values = [];
-  for (let v = min; v <= max; v++) if (!checkCoverage(model, trips, { ...trip, [key]: v }).problem) values.push(v);
-  return values;
-}
-// Where the slider ends up when the visitor asks for `wanted`: the closest value with an answer.
-function moveSlider(values, now, wanted) {
-  const closest = values.reduce((a, b) => (Math.abs(b - wanted) < Math.abs(a - wanted) ? b : a));
-  if (closest !== now || Math.abs(wanted - now) !== 1) return closest;
-  // One step with an arrow key into a gap in the data: jump to the other side, if there is one.
-  const ahead = values.filter((v) => (v - now) * (wanted - now) > 0);
-  return ahead.length ? ahead.reduce((a, b) => (Math.abs(b - now) < Math.abs(a - now) ? b : a)) : now;
 }
 
 // ---------- Charging for a fleet: the same sums as best_plan in src/decide.py ----------

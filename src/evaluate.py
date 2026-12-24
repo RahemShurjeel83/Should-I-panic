@@ -75,6 +75,26 @@ def check_advice(trips, out, reserve=10):
             "charge_first": int((~go).sum()), "charge_first_but_was_fine": int((~go & fine).sum())}
 
 
+def count_similar(others, trip):
+    """Trips by other cars with a similar temperature, speed and distance."""
+    return int(((others.temp_c - trip.temp_c).abs().le(5) & (others.avg_kmh - trip.avg_kmh).abs().le(15)
+                & others.km.between(trip.km / 1.5, trip.km * 1.5)).sum())
+
+
+def check_unusual_trips(trips, out):
+    """Is the model worse on trips that no other car made in a similar way?
+    Errors are per 100 km, because unusual trips are often longer."""
+    similar = pd.Series([count_similar(trips[trips.vehicle_id != t.vehicle_id], t)
+                         for t in trips.itertuples()], index=trips.index)
+    error = (out.linear - trips.used).abs() / trips.km * 100
+    result = {}
+    for name, rows in {"none": similar == 0, "1 to 4": similar.between(1, 4), "5 or more": similar >= 5}.items():
+        inside = (trips.used >= out.low) & (trips.used <= out.high)
+        result[name] = {"trips": int(rows.sum()), "cars": int(trips.vehicle_id[rows].nunique()),
+                        "error_per_100km": error[rows].mean(), "in_range": inside[rows].mean()}
+    return result
+
+
 def main():
     trips = load_trips()
     out = predict_hidden(trips)
@@ -94,6 +114,7 @@ def main():
         "average_miss": {n: (out[n] - trips.used).mean() for n in names},  # + = predicts too much
         "ranges": ranges,
         "advice": check_advice(trips, out),
+        "similar_trips": check_unusual_trips(trips, out),
     }
     # Six decimals: the forest adds its trees in a varying order, which changes the 15th digit.
     results = json.loads(json.dumps(results), parse_float=lambda x: round(float(x), 6))

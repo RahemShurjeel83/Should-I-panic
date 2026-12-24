@@ -672,5 +672,25 @@
   "go_but_ended_below_reserve": 1,
   "charge_first": 44,
   "charge_first_but_was_fine": 26
+ },
+ "similar_trips": {
+  "none": {
+   "trips": 14,
+   "cars": 3,
+   "error_per_100km": 3.448537,
+   "in_range": 0.785714
+  },
+  "1 to 4": {
+   "trips": 102,
+   "cars": 7,
+   "error_per_100km": 4.390852,
+   "in_range": 0.745098
+  },
+  "5 or more": {
+   "trips": 568,
+   "cars": 7,
+   "error_per_100km": 4.239446,
+   "in_range": 0.744718
+  }
  }
 }

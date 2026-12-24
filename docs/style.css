@@ -16,11 +16,6 @@
   --ink-soft: #aab7c2;
   --blue: #6cb4ff;       /* links, sliders, trip B, cold */
   --on-blue: #0a1016;
-  --asphalt: #5b6873;
-  --trip-a: #c9d2da;
-  --trip-b: #6cb4ff;
-  --cone: #27527d;
-  --left-over: #202a32;
   --distance: #75838f;
   --speed: #2f7fd0;
   --cold: #a9d6ff;
@@ -35,11 +30,6 @@
   --ink-soft: #47515a;
   --blue: #0b4a8f;
   --on-blue: #ffffff;
-  --asphalt: #2a3036;
-  --trip-a: #2a3036;
-  --trip-b: #0b4a8f;
-  --cone: #9dbbdc;
-  --left-over: #cfd6db;
   --distance: #2a3036;
   --speed: #0b4a8f;
   --cold: #5b9bd5;
@@ -118,6 +108,8 @@ input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 5px var(--
 input[type=range]:disabled { opacity: .5; cursor: default; }
 .slider-note { margin: 6px 0 0; }
 .notice { margin: 16px 0 0; padding: 10px 14px; border-left: 6px solid var(--ink); background: var(--raised); }
+.notice p { margin: 0; }
+.notice #trust { font-weight: 600; }
 
 /* Every section below: words on the left, picture on the right */
 .block { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px 64px; padding-block: 56px; position: relative; }
@@ -136,23 +128,6 @@ svg text { font-family: "Source Sans 3", "Segoe UI", sans-serif; }
 .halo { paint-order: stroke; stroke: var(--page); stroke-width: 4px; stroke-linejoin: round; }
 .grid { stroke: var(--line); stroke-opacity: .55; }
 .ground { stroke: var(--ink-soft); stroke-width: 1.5; }
-.left-over { fill: var(--left-over); }
-.cone { fill: var(--cone); stroke: var(--blue); }
-.cone.faint { fill: var(--road); stroke: none; opacity: .2; }
-.asphalt { fill: var(--road); }
-.edge { fill: none; stroke: #fff; stroke-width: 1.5; }
-.lane { fill: none; stroke: #fff; stroke-width: 2; stroke-dasharray: 14 12; }
-[data-theme=dark] #compare-road .lane { stroke: var(--page); }
-.mild { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 5; }
-.reserve { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 3 5; }
-.bracket { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-
-.compare-drawing .road { height: 430px; }
-.pinned { margin: 0 0 12px; }
-#pin { margin-bottom: 26px; }
-.tag-a, .tag-b { color: var(--page); background: var(--trip-a); padding: 2px 8px; }
-.tag-b { background: var(--trip-b); color: var(--on-blue); }
-
 .bar { display: flex; gap: 2px; height: 84px; margin-bottom: 24px; background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 8px); outline: 2px solid var(--ink-soft); }
 .bar .left, i.left { background: #fff; }
 .bar .distance, i.distance { background: var(--distance); }
@@ -179,13 +154,19 @@ svg text { font-family: "Source Sans 3", "Segoe UI", sans-serif; }
 .mark.truth { fill: var(--ink); stroke-width: 4; }
 
 .plot-frame { position: relative; }
-.plot { height: 460px; }
-.dot { fill: var(--ink-soft); fill-opacity: .5; }
-.dot.like { fill: var(--blue); fill-opacity: 1; stroke: var(--page); }
+.plot { height: 540px; }
+.perfect { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 8 5; }
+.dot { fill: var(--ink-soft); fill-opacity: .16; transition: cx .45s ease-out; }
+.dot.shown { fill: var(--blue); fill-opacity: .6; }
 .dot.picked { fill: var(--ink); fill-opacity: 1; stroke: var(--page); stroke-width: 2; }
-.you-here { stroke: var(--ink); stroke-width: 3; }
-.you-here-back { stroke: var(--page); stroke-width: 7; }
-.blue { color: var(--blue); }
+.choice-label { font-weight: 600; margin: 18px 0 6px; }
+.choice { display: flex; flex-wrap: wrap; gap: 5px; }
+.choice button { padding: 8px 10px; min-width: 36px; color: var(--ink); border-color: var(--line); }
+.choice button:hover { border-color: var(--ink); background: none; color: var(--ink); }
+.choice button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+.two { margin-top: 34px; }
+details { margin-top: 20px; }
+details h3 { margin-top: 18px; }
 .tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); width: 220px; background: var(--ink); color: var(--page); font-size: .9375rem; line-height: 1.35; padding: 8px 10px; pointer-events: none; }
 
 .curve { fill: none; stroke-width: 3; stroke-linejoin: round; }
@@ -246,7 +227,6 @@ summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 10px 0
   .control label { font-size: .9375rem; line-height: 1.25; }
   .controls:not(.narrow) output { font-size: 1.125rem; }
   .road { height: 250px; }
-  .compare-drawing .road { height: 260px; }
   .controls.narrow { grid-template-columns: 1fr; }
   .parts, .two { grid-template-columns: 1fr 1fr; }
   .two { grid-template-columns: 1fr; gap: 24px; }
@@ -256,4 +236,4 @@ summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 10px 0
   .plot { height: 360px; }
 }
 @media (max-width: 420px) { .trip .control label, .panel .control label { font-size: .875rem; } }
-@media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .needle, .dot { transition: none; } }
