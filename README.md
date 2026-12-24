@@ -15,7 +15,7 @@
 1. **Trips.** DuckDB SQL turns 825 MB of raw signals into drives. Distance is speed added up over time. Eight rules remove unusable drives: 2991 drives become 684 clean trips over 10 km (see [Cleaning](#cleaning)).
 2. **Model.** Battery % used per 100 km = base + cold + speed² + starting charge, fitted with linear regression.
 3. **Test.** One whole car is hidden, the model learns from the other six and predicts the hidden one. This repeats for all seven.
-4. **Likely range.** Its width comes from errors on cars the model had not seen, and grows with distance. "Charge first" appears when the low end is below the reserve.
+4. **Likely range.** Its width comes from errors on cars the model had not seen, and grows with distance. "Charge first" appears when the low end is below the reserve or at 0%. When even a full battery would be too little, it says "Charge on the way".
 5. **Website.** The model is exported to JSON and runs in plain JavaScript. Tests check that Python and JavaScript agree. The driving scene shows the sliders as a picture: temperature changes the landscape, speed the motion, distance the width of the road. It is an illustration, not data.
 
 The success rules were set before any model was fitted.
@@ -41,17 +41,19 @@ A trip runs from the first to the last moment of movement (above 1 km/h). More t
 
 ## From prediction to decision
 
-The page also answers a business question: **how much should a fleet charge before each trip?** Charge too little and a car runs short. Charge too much and someone waits for nothing. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
+The page also answers a business question: **how much should a fleet charge before each trip?** Charge too little and a car runs short. Charge too much and someone waits longer than needed. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
 
 Example: a car that runs short loses 60 minutes, and the charger has 50 kW. Both are assumptions the visitor can change.
 
 | Plan | Minutes lost per trip |
 |---|--:|
-| Model, no margin | 28.1 |
+| Model, no margin | 29.7 |
 | Simple rule (same usage per km) + best margin | 6.0 |
-| **Model + best margin (47%)** | **5.9** |
+| **Model + best margin (52%)** | **5.4** |
 
-**The margin matters far more than the model.** The model's error is 19% smaller than the rule's, but that saves only 2% of the time here. Over 15 combinations of the two assumptions the difference runs from 1% worse to 12% better ([results/fleet.csv](results/fleet.csv)), and the model is never better for more than 5 of the 7 cars. This counts waiting time only and assumes a steady charging speed.
+**The margin matters far more than the model.** The margin cuts the lost time from 29.7 to 5.4 minutes. Choosing the model over the simple rule saves only 9% here, and over 15 combinations of the two assumptions it runs from 4% worse to 12% better ([results/fleet.csv](results/fleet.csv)). In 5 of the 15 the simple rule wins.
+
+Two things to know. The model does not use the starting level here, because that is what the fleet is deciding. And this only matters for a car that charges right before it leaves: if it can charge overnight, nobody waits, and the best plan is a full battery. It counts waiting time only and assumes a steady charging speed.
 
 ## Errors
 
@@ -115,6 +117,7 @@ The model did no worse on unusual trips, but 14 trips by 3 cars are thin evidenc
 - Two cars made 71% of the trips and nearly all of the warm ones, so heat and car cannot be fully separated.
 - With seven cars the 19% improvement is uncertain: redrawing the cars gives 3% to 32%, and a gap this big would appear by luck in about 8% of cases ([src/check_limits.py](src/check_limits.py)).
 - 68% of the trips are 25 km or shorter, which makes the average error look good. On cold trips up to 15 km the model is too optimistic, by 3.9 points per 100 km.
+- The model learned that slower is cheaper. In slow traffic that is wrong: on the 38 trips below 25 km/h, the cars used 5.7 points per 100 km more than predicted. The website says so.
 - Only 69 trips are longer than 100 km, the ones where the question matters most.
 - Only 34 of 684 trips ended below 15% battery, so the "Charge first" advice is hardly tested where it counts.
 - Battery % is the car's internal value. The dashboard can differ by several points.

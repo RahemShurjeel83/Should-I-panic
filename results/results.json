@@ -692,5 +692,15 @@
    "error_per_100km": 4.239446,
    "in_range": 0.744718
   }
+ },
+ "improvement": {
+  "low": 0.030709,
+  "high": 0.323238,
+  "by_luck": 0.078125
+ },
+ "slow": {
+  "below_kmh": 25,
+  "trips": 38,
+  "extra_per_100km": 5.672881
  }
 }

@@ -122,7 +122,7 @@ function makeScene(canvas) {
       const top = mid - halfWide, bottom = mid + halfWide;
       // A blue motorway sign with the trip's distance passes by.
       along(2100, way, 220, (x) => {
-        const sw = 168 * s, sh = 62 * s, sy = top - 8 - 112 * s;
+        const sw = 188 * s, sh = 62 * s, sy = top - 8 - 112 * s;
         c.fillStyle = mode === "dark" ? "#8b98a4" : "#6d7a86";
         for (const leg of [0.2, 0.8]) c.fillRect(x + sw * leg - 2, sy + sh, 4, top - 4 - sy - sh);
         c.fillStyle = "#0b4a8f"; c.fillRect(x, sy, sw, sh);

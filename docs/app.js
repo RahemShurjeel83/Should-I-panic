@@ -71,7 +71,8 @@ function showTrip() {
 
   $("result").className = "result " + (r.chargeFirst ? "charge" : "go");
   $("arrival").textContent = r.arrival + "%";
-  $("sign").textContent = r.chargeFirst ? "Charge first" : "Go";
+  $("sign").textContent = r.advice;
+  $("sign").classList.toggle("long", r.advice.length > 12);
   $("range").textContent = r.emptyAtKm ? `The battery would be empty after about ${Math.round(r.emptyAtKm)} km.`
     : outside.length ? `Roughly ${r.low}% to ${r.high}%, but not tested here`
     : `Likely between ${r.low}% and ${r.high}%`;
@@ -89,6 +90,8 @@ function showTrip() {
 function panic(r, untested) {
   if (untested) return `Probably${r.chargeFirst ? "" : " not"}. But this trip is untested.`;
   if (r.emptyAtKm) return "Yes. You would not get there.";
+  if (r.low === 0) return "Yes. You might not get there.";
+  if (trip.start_soc < reserve) return `A little. You already start below your ${reserve}% reserve.`;
   return r.chargeFirst ? `A little. Your ${reserve}% reserve is at risk.` : `No. You should arrive with ${r.arrival}%.`;
 }
 
@@ -101,9 +104,14 @@ function trustMessage(outside, count) {
     return `Outside the data: ${facts.join(", ")}. The model continues its pattern from there, and nobody has checked it.`;
   }
   const total = trips.length;
-  if (count === 0) return `Less certain: none of the ${total} real trips is like this one. The model combines what it learned from other trips.`;
-  if (count < 5) return `Less certain: only ${count} of the ${total} real trips ${count === 1 ? "is" : "are"} like this one.`;
-  return `Well covered: ${count} of the ${total} real trips are like this one.`;
+  const similar = "(within 5 °C, 15 km/h and a similar distance)";
+  if (trip.avg_kmh < results.slow.below_kmh) {
+    return `Too optimistic: on the ${results.slow.trips} real trips below ${results.slow.below_kmh} km/h, the cars used about ` +
+      `${Math.round(results.slow.extra_per_100km)} points per 100 km more than the model said.`;
+  }
+  if (count === 0) return `Less certain: none of the ${total} real trips is similar ${similar}. The model combines what it learned from other trips.`;
+  if (count < 5) return `Less certain: only ${count} of the ${total} real trips ${count === 1 ? "is" : "are"} similar ${similar}.`;
+  return `${count} of the ${total} real trips are similar ${similar}.`;
 }
 
 // Why this number: the used battery, split into distance, cold and speed.
@@ -112,8 +120,10 @@ function showWhy(r) {
   $("why-text").textContent = r.emptyAtKm
     ? `This trip needs ${points(r.used)} of battery, but the car starts with only ${trip.start_soc}. So it would stop on the way.`
     : `The car starts with ${trip.start_soc}% and the trip uses ${points(r.used)}. That leaves ${r.arrival}%.`;
-  $("why-advice").textContent = r.emptyAtKm ? "" : `The likely range goes down to ${r.low}%. That is ${r.chargeFirst ? "below" : "enough for"} ` +
-    `your ${reserve}% reserve, so the advice is “${r.chargeFirst ? "Charge first" : "Go"}”.`;
+  const reason = r.low === 0 ? ", so the battery might not last"
+    : `. That is ${r.chargeFirst ? "below" : "enough for"} your ${reserve}% reserve`;
+  $("why-advice").textContent = (r.emptyAtKm ? "" : `The likely range goes down to ${r.low}%${reason}. The advice is “${r.advice}”. `) +
+    (r.advice === "Charge on the way" ? "Even a full battery would be too little for this trip, so plan a charging stop." : "");
   const parts = roundParts(split(model, trip), r.used), slowest = Math.round(model.limits.avg_kmh[0]);
   const rows = [
     ["distance", "Distance", parts.distance, `for ${trip.km} km, before cold and speed are added`],
@@ -147,7 +157,7 @@ function whatChanged(key) {
   const old = before.trip;
   if (key === "reserve") {
     const was = result(model, old, before.reserve), is = result(model, trip, reserve);
-    return is.chargeFirst === was.chargeFirst
+    return is.advice === was.advice
       ? `With a ${reserve}% reserve the advice stays the same. The low end of the range is ${is.low}%.`
       : `With a ${reserve}% reserve the advice changes, because the low end of the range is ${is.low}%.`;
   }
@@ -212,7 +222,8 @@ function showTests() {
   const e = results.errors, one = (n) => n.toFixed(1), pct = (n) => Math.round(n * 100) + "%";
   const final = results.ranges.final, similar = results.similar_trips;
   const fill = {
-    error: one(e.linear.car_average), better: Math.round((1 - e.linear.car_average / e["same usage per km"].car_average) * 100),
+    error: one(e.linear.car_average), better_low: Math.round(results.improvement.low * 100), better_high: Math.round(results.improvement.high * 100),
+    better: Math.round((1 - e.linear.car_average / e["same usage per km"].car_average) * 100),
     n_long: results.n_long, error_long: one(results.errors_long.linear.car_average), in_range: one(final.all * 100),
     none_trips: similar.none.trips, none_cars: similar.none.cars, none_error: one(similar.none.error_per_100km),
     many_error: one(similar["5 or more"].error_per_100km), trips: trips.length,

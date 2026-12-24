@@ -5,7 +5,7 @@
 
 :root {
   --sign-blue: #0b4a8f;  /* motorway sign */
-  --yellow: #ffcc00;     /* town sign: only for "Charge first" */
+  --yellow: #ffcc00;     /* town sign: only when the car must charge */
   --din: "D-DIN", "DIN Alternate", "Arial Narrow", sans-serif;
   /* Dark theme (default) */
   --page: #12171c;
@@ -239,3 +239,5 @@ summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 10px 0
 }
 @media (max-width: 420px) { .trip .control label, .panel .control label { font-size: .875rem; } }
 @media (prefers-reduced-motion: reduce) { .needle, .dot { transition: none; } }
+/* "Charge on the way" is longer than the other signs. */
+.sign.long { font-size: 1.375rem; padding-left: 14px; padding-right: 14px; }

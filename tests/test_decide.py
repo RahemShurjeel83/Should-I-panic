@@ -38,6 +38,12 @@ def test_margin_is_chosen_without_the_hidden_car(trips):  # noqa: F811
             assert not np.allclose(before[method]["A"]["test"][key], after[method]["A"]["test"][key])
 
 
+def test_starting_level_is_not_used(trips):  # noqa: F811
+    """It is what the fleet decides, so changing it must not change the plan."""
+    other = trips.assign(start_soc=trips.start_soc.to_numpy()[::-1])
+    assert np.allclose(d.predict_other_cars(trips, "model"), d.predict_other_cars(other, "model"))
+
+
 def test_table_and_website_agree():
     fleet = json.loads((ROOT / "docs" / "data" / "fleet.json").read_text(encoding="utf-8"))
     n = json.loads((ROOT / "results" / "results.json").read_text(encoding="utf-8"))["trips"]

@@ -56,6 +56,7 @@
   <div class="notice">
     <p id="trust" role="status"></p>
     <p>Tested on <span data-fill="trips"></span> real trips by cars the model had never seen: off by <b><span data-fill="error"></span> battery points</b> on average, and by <b><span data-fill="error_long"></span></b> on trips over 100 km. <a href="#proof-title">See the proof</a></p>
+    <p>Only for cars like these seven, with the same 58 kWh battery. Not for every electric car.</p>
   </div>
 </section>
 
@@ -76,7 +77,7 @@
   <div class="intro">
     <h2 id="proof-title">Does it work on a new car?</h2>
     <p>We hid one car, let the model learn from the other six, and predicted every trip of the hidden car. Then we did the same for all seven.</p>
-    <p>On average the model is <b><span data-fill="better"></span>% better</b> than a simple rule that gives every car the same use per km.</p>
+    <p>On average the model is <b><span data-fill="better"></span>% better</b> than a simple rule that gives every car the same use per km. With only seven cars that number is uncertain: it could be anything from <span data-fill="better_low"></span>% to <span data-fill="better_high"></span>%.</p>
     <p class="choice-label" id="method-label">Predict with</p>
     <div class="choice" role="group" aria-labelledby="method-label">
       <button type="button" data-method="model">Model</button>
@@ -128,9 +129,10 @@
 <section class="block wrap" aria-labelledby="fleet-title">
   <div class="intro">
     <h2 id="fleet-title">What is it good for?</h2>
-    <p>Picture a company with a fleet of cars. It must decide how much to charge before every trip. Too little, and the car runs short. Too much, and someone waits for nothing. What is the best safety margin on top of the prediction?</p>
+    <p>Picture a company with a fleet of cars. It must decide how much to charge before every trip. Too little, and the car runs short. Too much, and someone waits longer than needed. What is the best safety margin on top of the prediction?</p>
     <div class="controls narrow" id="fleet-controls"></div>
-    <p class="small">These two sliders are your assumptions. The trips are real. We count waiting time only and assume the charger runs at a steady speed.</p>
+    <p class="small">These two sliders are your assumptions. The trips are real. We count waiting time only and assume the charger runs at a steady speed. The model does not use the starting level here, because that is what we are deciding.</p>
+    <p class="small">This only matters when a car charges right before it leaves. If it can charge overnight, nobody waits, and the best plan is simply a full battery.</p>
   </div>
   <div>
     <svg class="road" id="fleet-curve" role="img" aria-labelledby="fleet-text"></svg>
@@ -169,6 +171,7 @@
       <li>Seven cars with one battery type (58 kWh), driven in Germany. This is not valid for every electric car.</li>
       <li>Two of the seven cars made <span data-fill="share"></span>% of the trips, and nearly all the warm ones.</li>
       <li>Battery % is the car's internal value. The dashboard can show a few points more or less.</li>
+      <li>Slow trips use more than the model says. It learned that slower is cheaper, which is wrong in stop-and-go traffic.</li>
       <li>Hills, wind, rain, passengers and heating are not in the data.</li>
       <li>Speed is the average for the whole trip, stops included: distance divided by driving time in your navigation app.</li>
     </ul>

@@ -42,11 +42,17 @@ function result(model, trip, reserve) {
   const arrival = whole(trip.start_soc - p.used);
   const low = whole(trip.start_soc - p.high);
   const high = whole(trip.start_soc - p.low);
+  // Too little: the low end is under the reserve, or the battery may even run empty.
+  const tooLittle = (lowEnd) => lowEnd < reserve || lowEnd === 0;
+  const full = whole(100 - predictUsed(model, { ...trip, start_soc: 100 }).high);
+  const chargeFirst = tooLittle(low);
   return {
     arrival, low, high,
     // Points the trip needs. More than the starting charge when the battery runs empty.
     used: p.used > trip.start_soc ? Math.ceil(p.used) : trip.start_soc - arrival,
-    chargeFirst: low < reserve,
+    chargeFirst,
+    // When even a full battery is too little, charging before leaving does not solve it.
+    advice: !chargeFirst ? "Go" : tooLittle(full) ? "Charge on the way" : "Charge first",
     // Where a straight drain reaches zero, or null when the car arrives.
     emptyAtKm: p.used > trip.start_soc ? trip.start_soc / usedPer100(model, trip) * 100 : null,
   };
@@ -73,7 +79,7 @@ function roundParts(parts, total) {
 
 // ---------- Charging for a fleet: the same sums as best_plan in src/decide.py ----------
 // `counts` holds, for every safety margin (0%, 1%, ...), how many trips run short and
-// how many battery points are charged for nothing.
+// how many battery points are charged but not needed for the trip.
 
 const minutesPerPoint = (kwh, chargerKw) => kwh / 100 / chargerKw * 60;
 const lost = (count, minutesShort, perPoint) => count.short.map((n, i) => n * minutesShort + count.extra[i] * perPoint);

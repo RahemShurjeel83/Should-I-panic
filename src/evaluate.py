@@ -3,6 +3,7 @@
 Run after build_trips.py: python src/evaluate.py
 """
 import json
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ import model as m
 ROOT = Path(__file__).resolve().parent.parent
 COLD_C = 5
 LONG_KM = 100
+SLOW_KMH = 25
 
 
 def load_trips():
@@ -95,6 +97,27 @@ def check_unusual_trips(trips, out):
     return result
 
 
+def how_sure(trips, out):
+    """How sure is "better than the simple rule" with only seven cars?"""
+    error = pd.DataFrame({n: (out[n] - trips.used).abs() for n in ["linear", "same usage per km"]})
+    per_car = error.groupby(trips.vehicle_id).mean().to_numpy()
+    # Draw seven cars again and again, with repeats, and see how the improvement moves.
+    draws = np.random.default_rng(0).integers(0, 7, (20000, 7))
+    model, rule = per_car[draws].mean(axis=1).T
+    low, high = np.quantile(1 - model / rule, [0.025, 0.975])
+    # If both were equally good, each car's difference could just as well have the other sign.
+    gain = per_car[:, 1] - per_car[:, 0]
+    flips = np.abs([np.mean(gain * signs) for signs in product([1, -1], repeat=7)])
+    return {"low": low, "high": high, "by_luck": np.mean(flips >= abs(gain.mean()) - 1e-12)}
+
+
+def check_slow_trips(trips, out):
+    """The model learned that slower is cheaper. Is that true in slow traffic?"""
+    slow = trips.avg_kmh < SLOW_KMH
+    extra = (trips.used - out.linear) / trips.km * 100
+    return {"below_kmh": SLOW_KMH, "trips": int(slow.sum()), "extra_per_100km": extra[slow].mean()}
+
+
 def main():
     trips = load_trips()
     out = predict_hidden(trips)
@@ -115,6 +138,8 @@ def main():
         "ranges": ranges,
         "advice": check_advice(trips, out),
         "similar_trips": check_unusual_trips(trips, out),
+        "improvement": how_sure(trips, out),
+        "slow": check_slow_trips(trips, out),
     }
     # Six decimals: the forest adds its trees in a varying order, which changes the 15th digit.
     results = json.loads(json.dumps(results), parse_float=lambda x: round(float(x), 6))

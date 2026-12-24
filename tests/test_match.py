@@ -86,6 +86,7 @@ def test_numbers_on_the_page_agree_with_each_other(cases):
         assert 0 <= r["low"] <= r["arrival"] <= r["high"]
         assert r["used"] == r["start"] - r["arrival"] or r["emptyAtKm"]
         assert r["chargeFirst"] == (r["low"] < 10)
+        assert (r["advice"] == "Go") != r["chargeFirst"]
         assert sum(r["parts"].values()) == r["used"]
         assert min(r["parts"].values()) >= 0
 
@@ -103,6 +104,20 @@ def test_every_slider_position_gets_a_prediction():
         assert 0 <= r["low"] <= r["arrival"] <= r["high"] <= 100
         assert r["used"] > 0 and min(r["parts"].values()) >= 0
         assert sum(r["parts"].values()) == r["used"]
+
+
+def test_advice_makes_sense():
+    """Never "Go" with a battery that may run empty, never "Charge first" when a full one is too little."""
+    cases = [dict(zip(MODEL["limits"], values)) for values in
+             itertools.product([5, 40, 120, 200, 300, 400], [-20, 0, 20, 45], [5, 30, 60, 80, 100], [10, 60, 110, 150])]
+    for reserve in [0, 10, 40]:
+        rows = run_js(f"cases.map((t) => [result(model, t, {reserve}), result(model, {{ ...t, start_soc: 100 }}, {reserve})])",
+                      model=MODEL, cases=cases)
+        for trip, (now, full) in zip(cases, rows, strict=True):
+            safe = now["low"] > 0 and now["low"] >= reserve
+            full_is_safe = full["low"] > 0 and full["low"] >= reserve
+            assert now["advice"] == ("Go" if safe else "Charge first" if full_is_safe else "Charge on the way")
+            assert trip["start_soc"] < 100 or now["advice"] != "Charge first"
 
 
 def test_trust_message_levels():

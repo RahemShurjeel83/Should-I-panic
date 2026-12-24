@@ -1,10 +1,11 @@
 """From prediction to decision: how much should a fleet charge before each trip?
 
-Charging too little: the car runs short. Charging too much: somebody waits for nothing.
+Charging too little: the car runs short. Charging too much: somebody waits longer than needed.
+This is about charging right before a trip. A car that charges overnight should simply be full.
 The plan is: charge = predicted use + a safety margin. Which margin costs the least time?
 
 This file only counts, for every margin, how often cars run short and how many points are
-charged for nothing. What a minute is worth is set by the visitor (docs/model.js, bestPlan).
+charged but not needed for this trip. What a minute is worth is set by the visitor (docs/model.js, bestPlan).
 
 Run after build_trips.py: python src/decide.py
 """
@@ -18,7 +19,15 @@ from evaluate import ROOT, load_trips
 
 MARGINS = np.arange(0, 101)  # safety margin: % added to the predicted use
 KWH = 58                     # usable battery size of all seven cars
-METHODS = {"model": lambda train, test: m.predict(m.fit_linear(train), test),
+
+
+def without_start(trips):
+    """The starting level is what we are deciding here, so the model must not use it.
+    With the same value everywhere, the regression learns nothing from it."""
+    return trips.assign(start_soc=0)
+
+
+METHODS = {"model": lambda train, test: m.predict(m.fit_linear(without_start(train)), without_start(test)),
            "rule": lambda train, test: m.average_rate(train) * test.km / 100}
 
 
@@ -32,7 +41,7 @@ def predict_other_cars(trips, method):
 
 
 def count(used, predicted):
-    """For every margin: trips that run short, and battery points charged for nothing."""
+    """For every margin: trips that run short, and battery points charged but not needed."""
     charged = np.minimum(100, np.outer(1 + MARGINS / 100, predicted))
     extra = charged - used.to_numpy()
     return {"short": (extra < 0).sum(axis=1), "extra": np.maximum(0, extra).sum(axis=1)}
