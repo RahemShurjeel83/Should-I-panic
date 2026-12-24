@@ -2,6 +2,8 @@
 
 **Can we predict the battery left on arrival, for an electric car we have never seen?**
 
+**[Try it live](https://rahemshurjeel83.github.io/Should-I-panic/)**
+
 ![The website in dark mode: a white electric car drives through snow. It starts with 80% battery and arrives with 32%](screenshots/desktop.png)
 
 **Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. On trips over 100 km the error grows to about 6 points, and the likely range held the truth in 74.6% of trips, just missing the 75% goal set beforehand.
