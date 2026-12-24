@@ -113,6 +113,8 @@ The model did no worse on unusual trips, but 14 trips by 3 cars are thin evidenc
 
 - Seven cars with the same 58 kWh battery, driven in Germany from 2021 to 2023.
 - Two cars made 71% of the trips and nearly all of the warm ones, so heat and car cannot be fully separated.
+- With seven cars the 19% improvement is uncertain: redrawing the cars gives 3% to 32%, and a gap this big would appear by luck in about 8% of cases ([src/check_limits.py](src/check_limits.py)).
+- 68% of the trips are 25 km or shorter, which makes the average error look good. On cold trips up to 15 km the model is too optimistic, by 3.9 points per 100 km.
 - Only 69 trips are longer than 100 km, the ones where the question matters most.
 - Only 34 of 684 trips ended below 15% battery, so the "Charge first" advice is hardly tested where it counts.
 - Battery % is the car's internal value. The dashboard can differ by several points.
@@ -141,6 +143,7 @@ python src/build_trips.py         # trips and the table of removed drives
 python src/check_rules.py         # checks behind the trip rules
 python src/evaluate.py            # all tests on hidden cars -> results/results.json
 python src/export_app.py          # model and trips for the website -> docs/data/
+python src/check_limits.py        # limits of the main result
 python src/decide.py              # safety margins for a fleet -> results/fleet.csv, docs/data/fleet.json
 python -m pytest                  # needs Node, Edge or Chrome for the JavaScript test
 ```

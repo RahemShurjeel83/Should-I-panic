@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.woff2 binary
 *.png binary
+# GitHub's language bar skips docs/ and SQL by default. Here both are real code.
+docs/** -linguist-documentation
+*.sql linguist-detectable
