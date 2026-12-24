@@ -2,7 +2,7 @@
 
 **An electric car is about to leave. What battery level will it have on arrival, and should it charge first?**
 
-![The website: a road going down from 80% to 32% battery, with the likely range opening like a cone](screenshots/desktop.png)
+![The website in dark mode: a white electric car drives through snow. It starts with 80% battery and arrives with 32%](screenshots/desktop.png)
 
 **Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. On trips over 100 km the error grows to about 6 points, and the likely range held the truth in 74.6% of trips, just missing the 75% goal set beforehand.
 
@@ -14,7 +14,7 @@
 2. **Model.** Battery % used per 100 km = base + cold + speed² + starting charge, fitted with linear regression.
 3. **Test.** One whole car is hidden, the model learns from the other six and predicts the hidden one. This repeats for all seven.
 4. **Likely range.** Its width comes from errors on cars the model had not seen, and grows with distance. "Charge first" appears when the low end is below the reserve.
-5. **Website.** The model is exported to JSON and runs in plain JavaScript. Tests check that Python and JavaScript agree.
+5. **Website.** The model is exported to JSON and runs in plain JavaScript. Tests check that Python and JavaScript agree. The driving scene shows the sliders as a picture: temperature changes the landscape, speed the motion, distance the width of the road. It is an illustration, not data.
 
 The success rules were set before any model was fitted.
 

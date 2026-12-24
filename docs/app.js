@@ -5,18 +5,20 @@ const EXAMPLES = {
   summer: { km: 200, temp_c: 26, start_soc: 90, avg_kmh: 105 },
   low: { km: 45, temp_c: 8, start_soc: 28, avg_kmh: 60 },
 };
+// The sliders only go as far as the data: start() fills in min and max from the model's limits.
 const CONTROLS = {
-  km: { label: "Distance", min: 5, max: 400, unit: "km" },
-  temp_c: { label: "Temperature", min: -20, max: 45, unit: "°C" },
-  start_soc: { label: "Battery at start", min: 5, max: 99, unit: "%" },
-  avg_kmh: { label: "Average speed", min: 10, max: 150, unit: "km/h" },
+  km: { label: "Distance", unit: "km" },
+  temp_c: { label: "Temperature", unit: "°C" },
+  start_soc: { label: "Battery at start", unit: "%" },
+  avg_kmh: { label: "Average speed", unit: "km/h" },
   reserve: { label: "Reserve to keep", min: 0, max: 40, unit: "%" },
 };
-const BLUE = "#0b4a8f", DARK = "#2a3036";
+const ROAD = "var(--asphalt)", ROAD_A = "var(--trip-a)", ROAD_B = "var(--trip-b)";
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-let model, trips, game, results;
+let model, trips, game, results, scene;
+let answered;  // the last trip that had an answer; the drawings below the scene keep showing it
 let trip = { km: 120, temp_c: -1, start_soc: 80, avg_kmh: 85 };
 let reserve = 10;
 
@@ -41,12 +43,6 @@ function makeControls(box, keys, read, write) {
     row.innerHTML = `<label for="${id}">${label}</label><output for="${id}"></output>
       <input type="range" id="${id}" min="${min}" max="${max}" step="1">`;
     const input = row.querySelector("input"), output = row.querySelector("output");
-    if (model.limits[key]) {
-      // The thick part of the track is what the data covers.
-      const at = (v) => (Math.round(v) - min) / (max - min) * 100 + "%";
-      input.style.setProperty("--from", at(model.limits[key][0]));
-      input.style.setProperty("--to", at(model.limits[key][1]));
-    }
     input.addEventListener("input", () => { write(key, Number(input.value)); show(); });
     parts[key] = { input, output };
     box.append(row);
@@ -102,9 +98,6 @@ function between(a, b, t) {
 // ---------- Main screen ----------
 
 function coverageMessage(t, c) {
-  if (c.problem === "limit") {
-    return `The ${NAMES[c.key]} in the data only goes from ${withUnit(c.key, c.min)} to ${withUnit(c.key, c.max)}.`;
-  }
   if (c.problem) {
     return `None of the real trips is close to ${withUnit("km", t.km)} at ${withUnit("temp_c", t.temp_c)} and ${withUnit("avg_kmh", t.avg_kmh)}.`;
   }
@@ -115,28 +108,39 @@ function showTrip() {
   const coverage = checkCoverage(model, trips, trip);
   const known = !coverage.problem;
   const r = result(model, trip, reserve);
+  if (known) answered = { ...trip };
 
   $("result").className = "result " + (!known ? "unknown" : r.chargeFirst ? "charge" : "go");
-  $("sign").textContent = !known ? "No answer" : r.chargeFirst ? "Charge first" : "Go";
   $("arrival").textContent = known ? r.arrival + "%" : "?";
-  $("range").textContent = !known ? "" : r.emptyAtKm
+  $("unit").textContent = known ? "left on arrival" : "No answer";
+  $("sign").textContent = !known ? "" : r.chargeFirst ? "Charge first" : "Go";
+  $("range").textContent = !known ? coverageMessage(trip, coverage) : r.emptyAtKm
     ? `The battery would be empty after about ${Math.round(r.emptyAtKm)} km.`
     : `Likely between ${r.low}% and ${r.high}%`;
-  const message = coverageMessage(trip, coverage);
-  $("notice").hidden = !known || !message;   // "be careful" goes under the sliders
-  $("no-road").hidden = known;               // "no answer" goes where the road would be
-  $("notice").textContent = $("no-road").textContent = message;
-  $("unit").hidden = !known;
+  $("closest").hidden = known;
+  $("notice").hidden = !coverage.few;
+  $("notice").textContent = coverage.few ? coverageMessage(trip, coverage) : "";
+  $("pin").disabled = !known;
 
-  $("road").classList.toggle("closed", !known);
-  if (known) animate($("road"), [roadFor(trip, DARK)], reserve);
-  $("road-text").textContent = known && r.emptyAtKm
-    ? `The battery falls from ${trip.start_soc}% at the start to empty after about ${Math.round(r.emptyAtKm)} km, before the end of the ${trip.km} km trip.`
-    : known
-    ? `The battery falls from ${trip.start_soc}% at the start to ${r.arrival}% after ${trip.km} km, likely between ${r.low}% and ${r.high}%.`
-    : "No road is drawn because the data has no trips like this.";
+  const [shortest, longest] = [CONTROLS.km.min, CONTROLS.km.max];
+  scene.show({ km: trip.km, wide: (trip.km - shortest) / (longest - shortest), temp: trip.temp_c,
+    kmh: trip.avg_kmh, soc: trip.start_soc, arrival: r.arrival, charge: known && r.chargeFirst, known });
+  drawSpeedometer($("speedometer"), trip.avg_kmh);
+
+  showWay(known);
   showSplit(known);
   showPlot();
+}
+
+// Said in the sections below when the current trip has no answer.
+const lastTripNote = () => `Your trip above has no answer, so this shows the last one that had: ${describe(answered)}. `;
+
+function showWay(known) {
+  const r = result(model, answered, reserve);
+  animate($("road"), [roadFor(answered, ROAD)], reserve);
+  $("way-text").textContent = (known ? "" : lastTripNote()) + (r.emptyAtKm
+    ? `The battery falls from ${answered.start_soc}% to empty after about ${Math.round(r.emptyAtKm)} km, before the end of the ${answered.km} km trip.`
+    : `The battery falls from ${answered.start_soc}% at the start to ${r.arrival}% after ${answered.km} km, likely between ${r.low}% and ${r.high}%.`);
 }
 
 // "What changed?" compares with the trip as it was before the visitor touched this slider.
@@ -149,7 +153,7 @@ function changeTrip(key, value) {
   touched = key; touchedAt = now;
   if (key === "reserve") reserve = value; else trip[key] = value;
   showTrip();
-  $("changed").textContent = whatChanged(key);
+  $("changed").textContent = whatChanged(key) || "No answer for this trip. Move a slider, or take the closest trip that has one.";
 }
 
 function whatChanged(key) {
@@ -192,35 +196,36 @@ let tripB = { ...tripA, temp_c: 22 };
 
 function showCompare() {
   $("pinned").textContent = describe(tripA);
-  const bad = [["A", tripA], ["B", tripB]].find(([, t]) => checkCoverage(model, trips, t).problem);
-  $("compare-road").classList.toggle("closed", Boolean(bad));
-  if (bad) {
-    $("compare-text").textContent = `No answer for trip ${bad[0]}. ${coverageMessage(bad[1], checkCoverage(model, trips, bad[1]))}`;
+  // Trip A always has an answer: the button that sets it is off when there is none.
+  const coverage = checkCoverage(model, trips, tripB);
+  $("compare-closest").hidden = !coverage.problem;
+  if (coverage.problem) {
+    animate($("compare-road"), [roadFor(tripA, ROAD_A, "A")], null);
+    $("compare-text").textContent = `No answer for trip B. ${coverageMessage(tripB, coverage)}`;
     return;
   }
   const a = result(model, tripA, reserve), b = result(model, tripB, reserve);
-  animate($("compare-road"), [roadFor(tripA, DARK, "A"), roadFor(tripB, BLUE, "B")], null);
+  animate($("compare-road"), [roadFor(tripA, ROAD_A, "A"), roadFor(tripB, ROAD_B, "B")], null);
   const gap = b.arrival - a.arrival;
-  $("compare-text").textContent = `Trip A arrives with ${a.arrival}%, trip B with ${b.arrival}%. ` +
-    (gap === 0 ? "No difference." : `Trip B has ${points(Math.abs(gap))} ${gap > 0 ? "more" : "less"} left.`);
+  const says = (name, r) => r.emptyAtKm
+    ? `Trip ${name} would run empty after about ${Math.round(r.emptyAtKm)} km.` : `Trip ${name} arrives with ${r.arrival}%.`;
+  $("compare-text").textContent = `${says("A", a)} ${says("B", b)} ` + (a.emptyAtKm || b.emptyAtKm ? "" : gap === 0 ? "No difference." : `Trip B has ${points(Math.abs(gap))} ${gap > 0 ? "more" : "less"} left.`);
 }
 
 // ---------- Where the battery goes ----------
 
 function showSplit(known) {
+  const trip = answered;
   const r = result(model, trip, reserve);
-  const usable = known && !r.emptyAtKm;
-  $("bar").hidden = $("parts").hidden = !usable;
-  if (!usable) {
-    $("split-text").textContent = known
-      ? "Your trip above uses more than the whole charge, so there is nothing left to split."
-      : "There is no answer for your trip above, so there is nothing to split.";
+  $("bar").hidden = $("parts").hidden = Boolean(r.emptyAtKm);
+  if (r.emptyAtKm) {
+    $("split-text").textContent = `This trip needs more than the ${trip.start_soc}% in the battery, so it cannot be split up to the arrival.`;
     return;
   }
   const parts = roundParts(split(model, trip), r.used);
   const slowest = Math.round(model.limits.avg_kmh[0]);
-  $("split-text").textContent = `Your trip above uses ${points(r.used)} of battery: from ${trip.start_soc}% down to ${r.arrival}%.` +
-    (trip.start_soc < 100 ? " The striped part was already empty at the start." : "");
+  $("split-text").textContent = (known ? "" : `Also for your last trip with an answer: ${answered.km} km at ${withUnit("temp_c", answered.temp_c)}. `) +
+    `The trip uses ${points(r.used)} of battery: from ${trip.start_soc}% down to ${r.arrival}%. The striped part was already empty at the start.`;
   const rows = [
     ["distance", "Distance", parts.distance, `for ${trip.km} km, before cold and speed are added`],
     ["cold", "Cold", parts.cold, trip.temp_c < model.comfort_c
@@ -273,22 +278,27 @@ function playGame() {
   drawScale([{ at: guess, text: "You", cls: "you" }, { at: machine, text: "Model", cls: "machine" },
     { at: truth, text: "Truth", cls: "truth" }]);
 }
-// A battery scale from 0 to 100 with one row per marker, so labels never collide.
+// A battery from 0 to 100%. It is filled up to your guess, or up to the truth once you know it.
+// Each marker has its own row, so the labels never collide.
 function drawScale(marks) {
-  const svg = $("game-scale"), w = svg.clientWidth, x = (v) => 12 + v / 100 * (w - 24);
+  const svg = $("game-scale"), w = svg.clientWidth, x = (v) => 4 + v / 100 * (w - 22);
+  const row = (i) => 16 + i * 26, top = 90, tall = 64;
   svg.replaceChildren();
-  svg.setAttribute("viewBox", `0 0 ${w} 132`);
-  for (let v = 0; v <= 100; v += 10) {
-    add(svg, "line", { x1: x(v), x2: x(v), y1: 100, y2: v % 50 ? 106 : 110, class: "ground" });
-    if (v % 50 === 0) add(svg, "text", { x: x(v), y: 127, class: "scale", "text-anchor": v ? (v === 100 ? "end" : "middle") : "start" }, v + "%");
+  svg.setAttribute("viewBox", `0 0 ${w} 184`);
+  add(svg, "rect", { x: x(100) + 4, y: top + 18, width: 9, height: tall - 36, class: "cap" });
+  add(svg, "rect", { x: x(0), y: top, width: x(100) - x(0), height: tall, class: "case" });
+  const fill = (marks.find((m) => m.cls === "truth") || marks[0]).at;
+  for (let v = 0; v < 100; v += 5) {
+    add(svg, "rect", { x: x(v) + 3, y: top + 6, width: x(5) - x(0) - 5, height: tall - 12, class: v + 2.5 <= fill ? "cell full" : "cell" });
   }
-  add(svg, "line", { x1: x(0), x2: x(100), y1: 100, y2: 100, class: "ground" });
-  const row = (i) => 20 + i * 27;
-  marks.forEach((m, i) => add(svg, "line", { x1: x(m.at), x2: x(m.at), y1: row(i), y2: 100, class: "mark " + m.cls }));
+  for (const v of [0, 25, 50, 75, 100]) {
+    add(svg, "text", { x: x(v), y: 176, class: "scale", "text-anchor": v ? (v === 100 ? "end" : "middle") : "start" }, v + "%");
+  }
+  marks.forEach((m, i) => add(svg, "line", { x1: x(m.at), x2: x(m.at), y1: row(i), y2: top + tall, class: "mark " + m.cls }));
   marks.forEach((m, i) => {
-    const y = row(i), right = m.at < 60;
-    add(svg, "circle", { cx: x(m.at), cy: y, r: 6, class: "mark " + m.cls });
-    add(svg, "text", { x: x(m.at) + (right ? 12 : -12), y: y + 5, class: "arrival halo", "text-anchor": right ? "start" : "end" }, `${m.text} ${m.at}%`);
+    const right = m.at < 60;
+    add(svg, "circle", { cx: x(m.at), cy: row(i), r: 6, class: "mark " + m.cls });
+    add(svg, "text", { x: x(m.at) + (right ? 12 : -12), y: row(i) + 5, class: "arrival halo", "text-anchor": right ? "start" : "end" }, `${m.text} ${m.at}%`);
   });
 }
 
@@ -325,7 +335,7 @@ function showPlot() {
   const rates = [...like].map(per100);
   $("data-text").innerHTML = `Each dot is one of the ${trips.length} real trips. ` + (like.size
     ? `The <b class="blue">${like.size} blue ${like.size === 1 ? "dot is" : "dots are"}</b> similar to your trip above; half of them used more than ${Math.round(median(rates))}% per 100 km. `
-    : "None is similar to your trip above. ") +
+    : "None is similar to your trip above, so the model gives no answer for it. ") +
     (known ? `The cross is the model's answer for your trip: ${Math.round(usedPer100(model, trip))}% per 100 km.` : "");
 }
 function showTip(event) {
@@ -365,11 +375,14 @@ function showTests() {
   $("test-weak").innerHTML = `Most trips are short. On the ${results.n_long} trips over 100 km the error was <b>${one(results.errors_long.linear.car_average)} points</b>. ` +
     `On the ${results.n_cold} trips below 5 °C it was ${one(results.errors_cold.linear.car_average)}. ` +
     `Planning 20% too fast raised the overall error from ${e.linear.car_average.toFixed(2)} to ${e["linear, speed +20%"].car_average.toFixed(2)}; planning too slow did not hurt.`;
-  const versions = [["Real average speed", "linear"], ["Speed 10% too low", "linear, speed -10%"], ["Speed 10% too high", "linear, speed +10%"],
-    ["Speed 20% too low", "linear, speed -20%"], ["Speed 20% too high", "linear, speed +20%"], ["No speed at all", "linear, no speed"],
+  const versions = [["Linear model, real speed", "linear"], ["Linear, speed 10% too low", "linear, speed -10%"], ["Linear, speed 10% too high", "linear, speed +10%"],
+    ["Linear, speed 20% too low", "linear, speed -20%"], ["Linear, speed 20% too high", "linear, speed +20%"], ["Linear, no speed", "linear, no speed"],
     ["Rule: same use per km", "same usage per km"], ["Rule: the car's last 5 trips", "recent usage"], ["Tree-based model", "forest"]];
-  $("versions").innerHTML = `<thead><tr><th scope="col">What the prediction knew</th><th scope="col">Error</th></tr></thead><tbody>` +
-    versions.map(([name, key]) => `<tr><th scope="row">${name}</th><td>${e[key].car_average.toFixed(2)}</td></tr>`).join("") + "</tbody>";
+  const widest = Math.max(...versions.map(([, key]) => e[key].car_average));
+  $("versions").innerHTML = versions.map(([name, key]) => {
+    const value = e[key].car_average;
+    return `<span>${name}</span><i class="${key.startsWith("linear") ? "ours" : ""}" style="width:${value / widest * 100}%"></i><b>${value.toFixed(2)}</b>`;
+  }).join("");
   $("cars").innerHTML = `<thead><tr><th scope="col">Hidden car</th><th scope="col">Trips</th><th scope="col">Error</th><th scope="col">Over 100 km</th><th scope="col">Inside range</th></tr></thead><tbody>` +
     Object.entries(carNames).map(([id, n]) => `<tr><th scope="row">Car ${n}</th><td>${results.trips_per_car[id]}</td><td>${e.linear.per_car[id].toFixed(1)}</td>` +
       `<td>${results.errors_long.linear.per_car[id]?.toFixed(1) ?? "no trips"}</td><td>${pct(final.per_car[id])}</td></tr>`).join("") + "</tbody>";
@@ -386,7 +399,11 @@ async function start() {
   ({ model, results, cars: carNames } = a);
   ({ trips, game } = b);
   document.querySelector("[data-fill=trips]").textContent = trips.length;
-  document.querySelector("main").classList.remove("loading");
+  for (const key of Object.keys(model.limits)) {
+    [CONTROLS[key].min, CONTROLS[key].max] = model.limits[key].map(Math.round);
+  }
+  scene = makeScene($("scene"));
+  document.body.classList.remove("loading");
 
   const showControls = makeControls($("controls"), ["km", "temp_c", "start_soc", "avg_kmh", "reserve"],
     () => ({ ...trip, reserve }), changeTrip);
@@ -401,6 +418,29 @@ async function start() {
       $("changed").textContent = `Example, not a real trip: ${describe(trip)}.`;
     });
   }
+  $("closest").addEventListener("click", () => {
+    trip = closestTrip(trips, trip);
+    touched = null;
+    showControls(); showTrip();
+    $("changed").textContent = `The closest trip with an answer: ${describe(trip)}.`;
+    $("controls").querySelector("input").focus();  // the button is gone now
+  });
+  $("compare-closest").addEventListener("click", () => {
+    tripB = closestTrip(trips, tripB);
+    showCompareControls(); showCompare();
+    $("compare-controls").querySelector("input").focus();
+  });
+  const showPause = () => { $("pause").textContent = scene.paused ? "Play" : "Pause"; };
+  $("pause").addEventListener("click", () => { scene.pause(!scene.paused); showPause(); });
+  showPause();
+  const root = document.documentElement;
+  const showTheme = () => { $("theme").textContent = root.dataset.theme === "dark" ? "Light mode" : "Dark mode"; };
+  $("theme").addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+    showTheme(); scene.redraw();
+  });
+  showTheme();
   $("pin").addEventListener("click", () => { tripA = { ...trip }; tripB = { ...trip }; showCompareControls(); showCompare(); });
   $("guess").addEventListener("input", showGuess);
   $("game-button").addEventListener("click", playGame);
@@ -415,6 +455,6 @@ async function start() {
   addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; drawAll(); if (!checked) showGuess(); } });
 }
 start().catch(() => {
-  $("no-road").hidden = false;
-  $("no-road").textContent = "The trip data could not be loaded. Please reload the page.";
+  document.body.classList.remove("loading");
+  $("changed").textContent = "The trip data could not be loaded. Please reload the page.";
 });

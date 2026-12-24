@@ -44,7 +44,7 @@ function drawRoads(svg, roads, reserve) {
   add(svg, "line", { x1: x(longest), x2: x(longest), y1: y(0), y2: y(0) + 7, class: "ground" });
   add(svg, "text", { x: x(longest), y: height - 10, class: "scale strong", "text-anchor": "middle" }, `${Math.max(...roads.map((r) => (r.shown || r).km))} km`);
 
-  const main = roads.length === 1;
+  const main = roads.length === 1 && !roads[0].label;
   const half = main ? (small ? 7 : 9) : 5;  // half the thickness of the road
   for (const road of roads) {
     // Everything drains in a straight line; a line that would go below zero stops at zero.
@@ -92,9 +92,10 @@ function drawRoads(svg, roads, reserve) {
     : roads.map((r) => ({ at: r.end, text: `${r.label} ${text(r, "end")}`, km: r.km, color: r.color }));
   labels.sort((a, b) => b.at - a.at);
   labels.forEach((l) => { l.y = y(l.at) + 5; });
-  const gap = 19 - (labels[1].y - labels[0].y);
-  if (gap > 0) { labels[0].y -= gap / 2; labels[1].y += gap / 2; }
-  const over = labels[1].y - (y(0) + 5);
+  const lastLabel = labels[labels.length - 1];
+  const gap = labels.length === 2 ? 19 - (lastLabel.y - labels[0].y) : 0;
+  if (gap > 0) { labels[0].y -= gap / 2; lastLabel.y += gap / 2; }
+  const over = lastLabel.y - (y(0) + 5);
   if (over > 0) labels.forEach((l) => { l.y -= over; });
   for (const l of labels) {
     add(svg, "text", { x: x(l.km ?? longest) + 14, y: l.y, class: "arrival halo", style: l.color ? `fill:${l.color}` : "" }, l.text);

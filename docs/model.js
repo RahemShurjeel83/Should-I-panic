@@ -71,3 +71,12 @@ function roundParts(parts, total) {
   for (const name of byRemainder) if (missing > 0) { out[name] += 1; missing -= 1; }
   return out;
 }
+
+// When there is no answer: the real trip closest to the one asked for.
+// Each difference is divided by the same tolerance that similarTrips uses.
+function closestTrip(trips, trip) {
+  const distance = (t) => ((t.temp_c - trip.temp_c) / 5) ** 2 + ((t.avg_kmh - trip.avg_kmh) / 15) ** 2 +
+    (Math.log(t.km / trip.km) / Math.log(1.5)) ** 2;
+  const best = trips.reduce((a, b) => (distance(a) <= distance(b) ? a : b));
+  return { ...trip, km: Math.round(best.km), temp_c: Math.round(best.temp_c), avg_kmh: Math.round(best.avg_kmh) };
+}

@@ -98,6 +98,17 @@ def test_no_answer_outside_the_data():
     assert answers == ["limit", "limit", "combination", None]
 
 
+def test_closest_trip_always_has_an_answer(cases):
+    """The button shown with "No answer" must never lead to another "No answer"."""
+    whole = cases.round().astype(int).to_dict("records")
+    problems = run_js("cases.map((t) => checkCoverage(model, trips, closestTrip(trips, t)).problem)",
+                      model=MODEL, trips=TRIPS["trips"], cases=whole)
+    # Only the starting charge, which is kept as asked, can still be outside the data here.
+    lowest, highest = map(round, MODEL["limits"]["start_soc"])
+    for trip, problem in zip(whole, problems):
+        assert problem is None or not lowest <= trip["start_soc"] <= highest
+
+
 def test_exported_files_are_up_to_date():
     """The website shows the same results as results/results.json, for all kept trips."""
     results = json.loads((DOCS.parent / "results" / "results.json").read_text(encoding="utf-8"))

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,122 +8,162 @@
 <link rel="preload" href="fonts/D-DIN-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script>
+  // Before anything is drawn: use the visitor's last choice. Dark is the default.
+  try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch {}
+</script>
 </head>
-<body>
+<body class="loading">
 <a class="skip" href="#controls">Skip to the trip settings</a>
-<main class="loading">
+<main>
 
-<section class="trip" aria-labelledby="title">
-  <header>
-    <h1 id="title">Will I make it?</h1>
-    <p>Plan a trip in an electric car. See how much battery is left when you arrive, based on <span data-fill="trips"></span> real trips.</p>
+<section class="hero" aria-labelledby="title">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="wrap hero-text">
+    <header>
+      <h1 id="title">Will I make it?</h1>
+      <p>Plan a trip in an electric car. See how much battery is left when you arrive, based on <span data-fill="trips"></span> real trips.</p>
+    </header>
+    <div class="result" id="result">
+      <p class="arrival-number" id="arrival"></p>
+      <div>
+        <p class="unit" id="unit">left on arrival</p>
+        <p id="range"></p>
+        <p class="sign" id="sign"></p>
+        <button type="button" class="solid" id="closest" hidden>Show the closest trip with an answer</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap hero-tools">
+    <button type="button" class="solid" id="pause">Pause</button>
+    <button type="button" class="solid" id="theme">Light mode</button>
+  </div>
+  <svg class="speedometer" id="speedometer" viewBox="0 0 200 200" aria-hidden="true"></svg>
+</section>
+
+<section class="panel wrap" aria-label="Your trip">
+  <div class="panel-top">
+    <p class="changed" id="changed" role="status"></p>
     <div class="examples" role="group" aria-label="Example trips">
-      <span>Try an example:</span>
+      <span>Examples:</span>
       <button type="button" data-example="winter">Winter commute</button>
       <button type="button" data-example="summer">Summer motorway</button>
       <button type="button" data-example="low">Low battery</button>
     </div>
-  </header>
-  <div class="result" id="result">
-    <p class="arrival-number" id="arrival"></p>
-    <div>
-      <p class="unit" id="unit">left on arrival</p>
-      <p id="range"></p>
-      <p class="sign" id="sign"></p>
-    </div>
   </div>
-  <svg class="road" id="road" role="img" aria-labelledby="road-text"></svg>
-  <p class="visually-hidden" id="road-text"></p>
-  <p class="no-road" id="no-road" role="status" hidden></p>
-
-  <p class="changed" id="changed" role="status"></p>
   <div class="controls" id="controls"></div>
-  <p class="small slider-note">Grey ends of a slider: the data has no trips there, so there is no answer.</p>
   <p class="notice" id="notice" role="status" hidden></p>
 </section>
 
-<section aria-labelledby="compare-title">
-  <h2 id="compare-title">Compare two trips</h2>
-  <p>Trip A stays fixed. Change trip B and see both on the same road. They start as the same drive in winter and in summer.</p>
-  <div class="compare">
-    <div class="settings">
-      <p class="pinned"><b class="tag-a">Trip A</b> <span id="pinned"></span></p>
-      <button type="button" id="pin">Use my trip from above as trip A</button>
-      <p class="pinned"><b class="tag-b">Trip B</b></p>
-      <div class="controls narrow" id="compare-controls"></div>
-    </div>
-    <div>
-      <svg class="road" id="compare-road" role="img" aria-labelledby="compare-text"></svg>
-      <p class="finding" id="compare-text" role="status"></p>
-    </div>
+<section class="block wrap" aria-labelledby="way-title">
+  <div class="intro">
+    <h2 id="way-title">Along the way</h2>
+    <p id="way-text"></p>
+    <p class="small">The blue area is the likely range. It opens up because a longer trip is harder to predict. If its low end is below your reserve, the advice is to charge first.</p>
+  </div>
+  <svg class="road" id="road" role="img" aria-labelledby="way-text"></svg>
+</section>
+
+<section class="block wrap" aria-labelledby="split-title">
+  <div class="intro">
+    <h2 id="split-title">Where the battery goes</h2>
+    <p id="split-text"></p>
+    <p class="small">The model is a sum, so it can be split like this. These are patterns in the data, not proof of cause: cold trips can also differ in ways nobody recorded, such as heating or wet roads.</p>
+  </div>
+  <div>
+    <div class="bar" id="bar" aria-hidden="true"></div>
+    <dl class="parts" id="parts"></dl>
   </div>
 </section>
 
-<section aria-labelledby="split-title">
-  <h2 id="split-title">Where the battery goes</h2>
-  <p id="split-text"></p>
-  <div class="bar" id="bar" aria-hidden="true"></div>
-  <dl class="parts" id="parts"></dl>
-  <p class="small">The model is a sum, so it can be split like this. These are patterns in the data, not proof of cause: cold trips can also differ in ways nobody recorded, such as heating or wet roads.</p>
+<section class="block wrap" aria-labelledby="compare-title">
+  <div class="intro">
+    <h2 id="compare-title">Compare two trips</h2>
+    <p>Trip A stays fixed. Change trip B and see both on the same road. They start as the same drive in winter and in summer.</p>
+    <p class="pinned"><b class="tag-a">Trip A</b> <span id="pinned"></span></p>
+    <button type="button" id="pin">Use my trip from above as trip A</button>
+    <p class="pinned"><b class="tag-b">Trip B</b></p>
+    <div class="controls narrow" id="compare-controls"></div>
+  </div>
+  <div class="compare-drawing">
+    <svg class="road" id="compare-road" role="img" aria-labelledby="compare-text"></svg>
+    <p class="finding" id="compare-text" role="status"></p>
+    <button type="button" id="compare-closest" hidden>Use the closest trip with an answer</button>
+  </div>
 </section>
 
-<section aria-labelledby="game-title">
-  <h2 id="game-title">Beat the model</h2>
-  <p>These are real trips. The model that guesses here was built without the car that drove them, so you both start fair.</p>
-  <div class="game">
-    <div>
-      <p class="game-trip" id="game-trip"></p>
+<section class="block wrap" aria-labelledby="game-title">
+  <div class="intro">
+    <h2 id="game-title">Beat the model</h2>
+    <p>These are real trips. The model that guesses here was built without the car that drove them, so you both start fair.</p>
+    <p id="score"></p>
+  </div>
+  <div>
+    <p class="game-trip" id="game-trip"></p>
+    <svg class="game-scale" id="game-scale" role="img" aria-labelledby="game-result"></svg>
+    <div class="guess-row">
       <label for="guess">Your guess: <output id="guess-value" for="guess"></output> on arrival</label>
       <input type="range" id="guess" min="0" max="100" step="1">
       <button type="button" class="primary" id="game-button">Check my guess</button>
     </div>
-    <div>
-      <svg class="game-scale" id="game-scale" role="img" aria-labelledby="game-result"></svg>
-      <p class="finding" id="game-result" role="status"></p>
-      <p id="score"></p>
-    </div>
+    <p class="finding" id="game-result" role="status"></p>
   </div>
 </section>
 
-<section aria-labelledby="data-title">
-  <h2 id="data-title">The real trips</h2>
-  <p id="data-text" role="status"></p>
+<section class="block wrap" aria-labelledby="data-title">
+  <div class="intro">
+    <h2 id="data-title">The real trips</h2>
+    <p id="data-text" role="status"></p>
+    <details><summary>Show as a table</summary><div class="scroll"><table id="bands"></table></div></details>
+  </div>
   <div class="plot-frame">
     <svg class="plot" id="plot" role="img" aria-labelledby="data-title data-text"></svg>
     <p class="tip" id="tip" hidden></p>
   </div>
-  <details><summary>Show as a table</summary><div class="scroll"><table id="bands"></table></div></details>
 </section>
 
-<section aria-labelledby="test-title">
-  <h2 id="test-title">How it was tested</h2>
-  <div class="tested text">
-      <p>Each car was hidden once. The model learned from the other six and predicted the hidden one. <span id="test-main"></span></p>
-      <p id="test-range"></p>
-      <p id="test-weak"></p>
+<section class="block wrap" aria-labelledby="test-title">
+  <div class="intro">
+    <h2 id="test-title">How it was tested</h2>
+    <p>Each car was hidden once. The model learned from the other six and predicted the hidden one.</p>
+    <p id="test-main"></p>
+    <p id="test-range"></p>
+    <p id="test-weak"></p>
   </div>
-  <p class="small">In both tables, error means: how many battery points the prediction was off, on average. Every car counts the same, however many trips it made.</p>
-  <div class="tested">
+  <div>
+    <h3>Average error, in battery points</h3>
+    <div class="error-bars" id="versions"></div>
+    <h3>Car by car</h3>
     <div class="scroll"><table id="cars"></table></div>
-    <div class="scroll"><table id="versions"></table></div>
+    <p class="small">Error: how many battery points the prediction was off, on average. In the bars above, every car counts the same, however many trips it made.</p>
   </div>
-  <h3>Limits</h3>
-  <ul>
-    <li>Seven cars with one battery type (58 kWh), driven in Germany. This is not valid for every electric car.</li>
-    <li>Two of the seven cars made <span data-fill="share"></span>% of the trips, and nearly all the warm ones.</li>
-    <li>Battery % is the car's internal value. The dashboard can show a few points more or less.</li>
-    <li>Hills, wind, rain, passengers and heating are not in the data.</li>
-    <li>Speed is the average for the whole trip, stops included: distance divided by driving time in your navigation app.</li>
-  </ul>
-  <h3>Sources</h3>
-  <p>Data: Schreiber, Köning, Balke, Abo Gamra, Kayl, Dietermann, Urban, Grosu and Lienkamp, Technical University of Munich, <a href="https://github.com/TUMFTM/electric-vehicle-uds-dataset">Electric Vehicle Usage Data Set</a>, <a href="https://doi.org/10.1016/j.etran.2025.100518">eTransportation 27 (2026)</a>. Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, non-commercial use only. Changed here: raw signals were turned into trips.</p>
-  <p>Fonts: D-DIN and Source Sans 3, both SIL Open Font License. A student project, not connected to any car maker.</p>
+</section>
+
+<section class="block wrap" aria-labelledby="limits-title">
+  <div class="intro">
+    <h2 id="limits-title">Limits and sources</h2>
+    <p>The driving scene is an illustration. Snow, hills and traffic lanes are not in the data.</p>
+  </div>
+  <div class="two">
+    <ul>
+      <li>Seven cars with one battery type (58 kWh), driven in Germany. This is not valid for every electric car.</li>
+      <li>Two of the seven cars made <span data-fill="share"></span>% of the trips, and nearly all the warm ones.</li>
+      <li>Battery % is the car's internal value. The dashboard can show a few points more or less.</li>
+      <li>Hills, wind, rain, passengers and heating are not in the data.</li>
+      <li>Speed is the average for the whole trip, stops included: distance divided by driving time in your navigation app.</li>
+    </ul>
+    <div>
+      <p>Data: Schreiber, Köning, Balke, Abo Gamra, Kayl, Dietermann, Urban, Grosu and Lienkamp, Technical University of Munich, <a href="https://github.com/TUMFTM/electric-vehicle-uds-dataset">Electric Vehicle Usage Data Set</a>, <a href="https://doi.org/10.1016/j.etran.2025.100518">eTransportation 27 (2026)</a>. Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, non-commercial use only. Changed here: raw signals were turned into trips.</p>
+      <p>Fonts: D-DIN and Source Sans 3, both SIL Open Font License. A student project, not connected to any car maker.</p>
+    </div>
+  </div>
 </section>
 
 </main>
 <noscript><p class="notice">This page needs JavaScript to calculate your trip.</p></noscript>
 <script src="model.js"></script>
 <script src="road.js"></script>
+<script src="scene.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
