@@ -1,0 +1,5 @@
+# Raw data (about 825 MB, CC BY-NC 4.0) is downloaded, never committed
+data/
+.venv/
+__pycache__/
+.pytest_cache/
