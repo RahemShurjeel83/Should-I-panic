@@ -26,8 +26,6 @@ def test_power_becomes_battery_points(trips):  # noqa: F811
 
 
 def test_website_file_is_up_to_date():
-    if not (ROOT / "data" / "drives.csv").exists():
-        pytest.skip("needs the raw data: run src/build_trips.py first")
     saved = json.loads((ROOT / "docs" / "data" / "heating.json").read_text(encoding="utf-8"))
     now = h.add_extra_points(load_trips())
     assert saved["trips"] == len(now) == sum(band["trips"] for band in saved["bands"])

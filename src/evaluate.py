@@ -1,6 +1,6 @@
 """Test every model by hiding one car at a time. Writes results/results.json.
 
-Run after build_trips.py: python src/evaluate.py
+Run: python src/evaluate.py. It works without the raw data, see load_trips.
 """
 import json
 from itertools import product
@@ -17,9 +17,19 @@ LONG_KM = 100
 SLOW_KMH = 25
 
 
+COLUMNS = ["vehicle_id", "trip_no", "km", "avg_kmh", "temp_c", "start_soc", "used", "extra_kw", "extra_known"]
+
+
 def load_trips():
+    """The 684 trips: from data/drives.csv if build_trips.py has made it, otherwise from the
+    small file trips/trips.csv, which holds the same trips without dates."""
+    if not (ROOT / "data" / "drives.csv").exists():
+        return pd.read_csv(ROOT / "trips" / "trips.csv")
     drives = pd.read_csv(ROOT / "data" / "drives.csv", parse_dates=["start_time"])
-    return drives[drives.result == "kept"].reset_index(drop=True)
+    trips = drives[drives.result == "kept"].reset_index(drop=True)
+    # The models need the order of a car's trips, not the dates.
+    trips["trip_no"] = trips.groupby("vehicle_id").start_time.rank(method="first").astype(int)
+    return trips[COLUMNS]
 
 
 def predict_hidden(trips):

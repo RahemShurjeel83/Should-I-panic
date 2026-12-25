@@ -5,7 +5,7 @@ except the motor. We subtract that energy from each trip and look at what is lef
 
 Added after the main results. The model on the website does not use this signal, because
 nobody knows it before a trip.
-Run after build_trips.py: python src/heating.py. Writes docs/data/heating.json
+Run: python src/heating.py. Writes docs/data/heating.json
 """
 import json
 

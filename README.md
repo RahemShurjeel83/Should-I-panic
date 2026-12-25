@@ -168,22 +168,28 @@ python -m http.server 8000 --directory docs
 
 Then open http://localhost:8000.
 
-Rebuild everything (Python 3.13, about 825 MB of data):
+Repeat the tests (Python 3.13, no raw data needed). The 684 trips are in [trips/trips.csv](trips/trips.csv), without dates:
 
 ```
 python -m venv .venv
 .venv\Scripts\activate            # Mac or Linux: source .venv/bin/activate
 pip install -r requirements.txt
 
-python src/download_data.py       # raw data into data/, ignored by git
-python src/build_trips.py         # trips and the table of removed drives
-python src/check_rules.py         # checks behind the trip rules
 python src/evaluate.py            # all tests on hidden cars -> results/results.json
 python src/export_app.py          # model and trips for the website -> docs/data/
 python src/check_limits.py        # limits of the main result
 python src/decide.py              # safety margins for a fleet -> results/fleet.csv, docs/data/fleet.json
 python src/heating.py             # how much of the cold is heating -> docs/data/heating.json
 python -m pytest                  # needs Node, Edge or Chrome for the JavaScript test
+```
+
+Rebuild the trips from the raw signals first (about 825 MB):
+
+```
+python src/download_data.py       # raw data into data/, ignored by git
+python src/build_trips.py         # trips and the table of removed drives
+python src/check_rules.py         # checks behind the trip rules
+python src/share_trips.py         # the small file -> trips/trips.csv
 ```
 
 | Where | What |
@@ -193,16 +199,17 @@ python -m pytest                  # needs Node, Edge or Chrome for the JavaScrip
 | [src/evaluate.py](src/evaluate.py) | Hiding one car at a time |
 | [src/decide.py](src/decide.py) | The best safety margin for a fleet |
 | [src/heating.py](src/heating.py) | How much of the cold effect is heating |
+| [trips/trips.csv](trips/trips.csv) | The 684 trips, with [licence and column list](trips/LICENSE.md) |
 | [docs/](docs/) | The website |
 
 ## Data credit and licences
 
-Code: [MIT](LICENSE). This does not cover the data, the files in `docs/data/` or the fonts, which keep their own licences below.
+Code: [MIT](LICENSE). This does not cover the data, the files in `trips/` and `docs/data/`, or the fonts, which keep their own licences below.
 
 Data: [Electric Vehicle Usage Data Set](https://github.com/TUMFTM/electric-vehicle-uds-dataset), Institute of Automotive Technology, Technical University of Munich, licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
 > Schreiber, M., Köning, L. L., Balke, G., Abo Gamra, K., Kayl, J., Dietermann, B., Urban, R., Grosu, C., Lienkamp, M.: *Lab-to-field gap in battery aging studies: Mismatch of operating conditions between laboratory environments and real-world automotive applications.* eTransportation 27 (2026), 100518. https://doi.org/10.1016/j.etran.2025.100518
 
-The trips in `docs/data/` are derived from this data (signals turned into trips, dates removed) and stay under the same licence: **non-commercial use only**. The authors have not reviewed or endorsed this project.
+The trips in `trips/` and `docs/data/` are derived from this data (signals turned into trips, dates removed) and stay under the same licence: **non-commercial use only**. The authors have not reviewed or endorsed this project.
 
 Fonts: [D-DIN](docs/fonts/D-DIN-LICENSE.txt) and [Source Sans 3](docs/fonts/SourceSans3-LICENSE.md), both SIL Open Font License 1.1. This student project is not connected to any car maker.

@@ -7,7 +7,7 @@ The plan is: charge = predicted use + a safety margin. Which margin costs the le
 This file only counts, for every margin, how often cars run short and how many points are
 charged but not needed for this trip. What a minute is worth is set by the visitor (docs/model.js, bestPlan).
 
-Run after build_trips.py: python src/decide.py
+Run: python src/decide.py
 """
 import json
 

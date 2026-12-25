@@ -1,6 +1,6 @@
 """The models. Each one predicts battery % used per 100 km; times the distance gives battery % used.
 
-A trip table has the columns: vehicle_id, start_time, km, temp_c, start_soc, avg_kmh, used.
+A trip table has the columns: vehicle_id, trip_no (the car's 1st, 2nd, ... trip), km, temp_c, start_soc, avg_kmh, used.
 """
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
@@ -47,7 +47,7 @@ def average_rate(train):
 
 def predict_recent(train, trips):
     """Baseline B: the car's own previous trips. Only the past is used, never the trip itself."""
-    trips = trips.sort_values("start_time")
+    trips = trips.sort_values("trip_no")
     before = trips[["used", "km"]].shift(1).rolling(RECENT_TRIPS, min_periods=1).sum()
     recent = (before.used / before.km * 100).fillna(average_rate(train))
     return (recent * trips.km / 100).reindex(trips.index)

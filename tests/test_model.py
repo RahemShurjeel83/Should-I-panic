@@ -14,7 +14,7 @@ def trips():
     n = 240
     t = pd.DataFrame({
         "vehicle_id": np.repeat(["A", "B", "C", "D"], n // 4),
-        "start_time": pd.date_range("2022-01-01", periods=n, freq="D"),
+        "trip_no": range(1, n + 1),
         "km": rng.uniform(10, 200, n), "temp_c": rng.uniform(-8, 35, n),
         "start_soc": rng.uniform(30, 95, n), "avg_kmh": rng.uniform(20, 120, n),
     })
@@ -64,3 +64,13 @@ def test_likely_range_grows_with_distance(trips):
     for car in "ABCD":
         rows = trips.vehicle_id == car
         assert np.allclose(width[rows] / trips.km[rows], (width / trips.km)[rows].iloc[0])
+
+
+def test_shared_trips_match_the_full_table():
+    """trips/trips.csv holds the same trips as data/drives.csv, and no dates."""
+    shared = pd.read_csv(evaluate.ROOT / "trips" / "trips.csv")
+    assert list(shared) == evaluate.COLUMNS and len(shared) == 684
+    for _, car in shared.groupby("vehicle_id"):
+        assert sorted(car.trip_no) == list(range(1, len(car) + 1))
+    if (evaluate.ROOT / "data" / "drives.csv").exists():
+        pd.testing.assert_frame_equal(shared, evaluate.load_trips(), check_exact=True)
