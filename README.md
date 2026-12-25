@@ -66,12 +66,14 @@ Example: a car that runs short loses 60 minutes, and the charger has 50 kW. Both
 | Plan | Minutes lost per trip |
 |---|--:|
 | Model, no margin | 29.7 |
-| Simple rule (same usage per km) + best margin | 6.0 |
-| **Model + best margin (52%)** | **5.4** |
+| Simple rule (same usage per km) + margin chosen on the other six cars | 6.0 |
+| **Model + margin chosen on the other six cars** | **5.4** |
+
+Each hidden car was tested with its own margin, chosen without it. For a new car I would use 52%, the model's best margin over all seven cars, but the 5.4 minutes do not belong to that single number.
 
 The margin cuts the lost time from 29.7 to 5.4 minutes. Choosing the model over the simple rule saves only 9% here.
 
-**This does not show that the model beats the simple rule in general.** Over 15 combinations of the two assumptions it runs from 4% worse to 12% better, and in 5 of the 15 the simple rule wins (bold). Minutes lost per trip, simple rule → model, both with their best margin:
+**This does not show that the model beats the simple rule in general.** Over 15 combinations of the two assumptions it runs from 4% worse to 12% better, and in 5 of the 15 the simple rule wins (bold). Minutes lost per trip, simple rule → model, both with margins chosen on the other six cars:
 
 | A car that runs short loses | 11 kW charger | 50 kW charger | 100 kW charger |
 |---|--:|--:|--:|

@@ -283,10 +283,10 @@ function showFleet() {
 
   const saved = Math.round((1 - ours.minutes / rule.minutes) * 100);
   const wins = ours.perCar.filter((v, i) => v < rule.perCar[i]).length;
-  $("fleet-text").textContent = `Best plan: charge what the model predicts, plus ${ours.margin}%. ` +
-    `On hidden cars, ${ours.short} of ${n} trips would still run short. ` +
-    (saved > 0 ? `The model loses ${saved}% less time than a simple rule with its own best margin, and is better for ${wins} of 7 cars.`
-      : `Here the model is no better than a simple rule with its own best margin.`) +
+  $("fleet-text").textContent = `For a new car, charge what the model predicts, plus ${ours.margin}%: the best margin over all seven cars. ` +
+    `In the test, each hidden car got a margin chosen on the other six, and ${ours.short} of ${n} trips still ran short. ` +
+    (saved > 0 ? `The model loses ${saved}% less time than a simple rule tested the same way, and is better for ${wins} of 7 cars.`
+      : `Here the model is no better than a simple rule tested the same way.`) +
     (ours.curve[0] - rule.minutes > rule.minutes - ours.minutes ? " So the margin matters more than the choice of model." : "");
   const bars = [["Model, no margin", ours.curve[0]], ["Always charge to 100%", fleet.full_extra * perPoint],
     ["Simple rule, best margin", rule.minutes], ["Model, best margin", ours.minutes]];
