@@ -6,7 +6,7 @@
 
 ![The website in dark mode: a white electric car drives through snow. It starts with 80% battery and arrives with 32%](screenshots/desktop.png)
 
-**Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. The error was lower on 6 of 7 cars and about 19% lower on average, which is **not statistically conclusive with seven cars**. On trips over 100 km the error grows to about 6 points, and the likely range, meant to hold 80% of trips, held 74.6%, just missing the goal of at least 75% set beforehand.
+**Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. The error was lower on 6 of 7 cars and about 19% lower on average, which is **not statistically conclusive with seven cars**. On trips over 100 km the error grows to about 6 points, and the likely range, meant to hold 80% of trips, held 74.6%, just missing my goal of at least 75%.
 
 > Seven cars, one battery type, Germany. **Not valid for every electric car.** The results show patterns in the data, not proof of cause. The cars are numbered on the website because the data is far too small to compare models or brands.
 
@@ -17,8 +17,6 @@
 3. **Test.** One whole car is hidden, the model learns from the other six and predicts the hidden one. This repeats for all seven.
 4. **Likely range.** Its width comes from errors on cars the model had not seen, and grows with distance. "Charge first" appears when the low end is below the reserve or at 0%. When even a full battery would be too little, it says "Charge on the way".
 5. **Website.** The model is exported to JSON and runs in plain JavaScript. Tests check that Python and JavaScript agree. The driving scene shows the sliders as a picture: temperature changes the landscape, speed the motion, distance the width of the road. It is an illustration, not data.
-
-The success rules were set before any model was fitted.
 
 ## Cleaning
 
