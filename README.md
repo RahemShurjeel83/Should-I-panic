@@ -6,7 +6,7 @@
 
 ![The website in dark mode: a white electric car drives through snow. It starts with 80% battery and arrives with 32%](screenshots/desktop.png)
 
-**Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. On trips over 100 km the error grows to about 6 points, and the likely range held the truth in 74.6% of trips, just missing the 75% goal set beforehand.
+**Result.** On cars it had never seen, a simple linear model predicted the arrival level with an average error of 1.3 battery points, against 1.6 for the best rule of thumb. The error was lower on 6 of 7 cars and about 19% lower on average, which is **not statistically conclusive with seven cars**. On trips over 100 km the error grows to about 6 points, and the likely range, meant to hold 80% of trips, held 74.6%, just missing the goal of at least 75% set beforehand.
 
 > Seven cars, one battery type, Germany. **Not valid for every electric car.** The results show patterns in the data, not proof of cause. The cars are numbered on the website because the data is far too small to compare models or brands.
 
@@ -61,7 +61,7 @@ The signal does not say which system used the power; in cold weather heating is 
 
 ## From prediction to decision
 
-The page also answers a business question: **how much should a fleet charge before each trip?** Charge too little and a car runs short. Charge too much and someone waits longer than needed. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
+**A safety margin matters far more than the choice of model.** That is the answer to a business question on the page: how much should a fleet charge before each trip? Charge too little and a car runs short. Charge too much and someone waits longer than needed. The plan is the predicted use plus a safety margin, and [src/decide.py](src/decide.py) finds the margin that loses the least time. The margin is chosen on six cars and tested on the hidden seventh.
 
 Example: a car that runs short loses 60 minutes, and the charger has 50 kW. Both are assumptions the visitor can change.
 
@@ -71,7 +71,19 @@ Example: a car that runs short loses 60 minutes, and the charger has 50 kW. Both
 | Simple rule (same usage per km) + best margin | 6.0 |
 | **Model + best margin (52%)** | **5.4** |
 
-**The margin matters far more than the model.** The margin cuts the lost time from 29.7 to 5.4 minutes. Choosing the model over the simple rule saves only 9% here, and over 15 combinations of the two assumptions it runs from 4% worse to 12% better ([results/fleet.csv](results/fleet.csv)). In 5 of the 15 the simple rule wins.
+The margin cuts the lost time from 29.7 to 5.4 minutes. Choosing the model over the simple rule saves only 9% here.
+
+**This does not show that the model beats the simple rule in general.** Over 15 combinations of the two assumptions it runs from 4% worse to 12% better, and in 5 of the 15 the simple rule wins (bold). Minutes lost per trip, simple rule → model, both with their best margin:
+
+| A car that runs short loses | 11 kW charger | 50 kW charger | 100 kW charger |
+|---|--:|--:|--:|
+| 15 minutes | 9.5 → 9.2 (3%) | 3.7 → 3.6 (3%) | 2.3 → 2.4 (**−2%**) |
+| 30 minutes | 13.3 → 11.7 (12%) | 4.7 → 4.7 (**−2%**) | 3.0 → 2.7 (9%) |
+| 60 minutes | 16.0 → 15.6 (3%) | 6.0 → 5.4 (9%) | 3.2 → 3.1 (3%) |
+| 120 minutes | 20.2 → 20.9 (**−3%**) | 6.4 → 6.2 (3%) | 3.3 → 3.5 (**−4%**) |
+| 240 minutes | 26.3 → 24.1 (8%) | 6.7 → 6.9 (**−4%**) | 3.6 → 3.5 (2%) |
+
+All columns are in [results/fleet.csv](results/fleet.csv).
 
 Two things to know. The model does not use the starting level here, because that is what the fleet is deciding. And this only matters for a car that charges right before it leaves: if it can charge overnight, nobody waits, and the best plan is a full battery. It counts waiting time only and assumes a steady charging speed.
 
@@ -121,6 +133,8 @@ Errors differ partly because some cars made longer trips. They say nothing about
 
 The range grows in step with distance and holds 78% of trips over 100 km. This form was chosen after seeing the test results: growing with the square root of distance, it held only 38% of them. In 8.6% of all trips the car used more battery than the range allowed; the target was 10%.
 
+The miss comes mostly from ID2, the car with the most trips: the range holds 66% of its 312 trips and 82% of all others. So the range is too narrow for some new cars. I did not adjust it again, because tuning it until it passes would make the check meaningless.
+
 **Unusual trips.** For each trip I counted similar trips by the other cars (within 5 °C and 15 km/h, and up to 1.5 times as long or as short).
 
 | Similar trips by other cars | Trips | Error per 100 km |
@@ -135,7 +149,7 @@ The model did no worse on unusual trips, but 14 trips by 3 cars are thin evidenc
 
 - Seven cars with the same 58 kWh battery, driven in Germany from 2021 to 2023.
 - Two cars made 71% of the trips and nearly all of the warm ones, so heat and car cannot be fully separated.
-- With seven cars the 19% improvement is uncertain: redrawing the cars gives 3% to 32%, and a gap this big would appear by luck in about 8% of cases ([src/check_limits.py](src/check_limits.py)).
+- The 19% improvement is suggestive, not conclusive: redrawing the seven cars gives 3% to 32%, and a gap this big would appear by luck in about 8% of cases ([src/check_limits.py](src/check_limits.py)). Only data from more cars can settle it.
 - 68% of the trips are 25 km or shorter, which makes the average error look good. On cold trips up to 15 km the model is too optimistic, by 3.9 points per 100 km.
 - The model learned that slower is cheaper. In slow traffic that is wrong: on the 38 trips below 25 km/h, the cars used 5.7 points per 100 km more than predicted. The website says so.
 - Only 69 trips are longer than 100 km, the ones where the question matters most.
